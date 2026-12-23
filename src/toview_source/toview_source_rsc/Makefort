@@ -4,6 +4,6 @@
 #
 # RSC 30-AUG-2021 modified for HDF5 on ARCHER2
 #
-ftn -o tofort -O3 -fimplicit-none -Wall tofort.F90
+ftn -o tofort -O3 -fimplicit-none -Wall data_types.F90 tofort.F90
 #
 exit

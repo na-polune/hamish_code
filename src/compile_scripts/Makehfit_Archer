@@ -1,9 +1,0 @@
-#!/bin/sh
-#
-#  script to make pphfit
-#
-#  RSC 18-FEB-2021 modified for ARCHER
-#
-ftn -O3 -Wall -o pphfit pphfit.f chmfin.f trefit.f chmout.f polcoe.f -lm
-#
-exit

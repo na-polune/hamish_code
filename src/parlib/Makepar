@@ -4,6 +4,7 @@
 #
 #  F90 version using mpifort
 #
+mpifort -O3 -fimplicit-none  -Wall -I/usr/include -c data_types.F90
 mpifort -O3 -fimplicit-none  -Wall -I/usr/include -c p_init.F90
 mpifort -O3 -fimplicit-none  -Wall -I/usr/include -c p_stop.F90
 mpifort -O3 -fimplicit-none  -Wall -I/usr/include -c p_size.F90

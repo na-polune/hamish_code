@@ -4,7 +4,7 @@
 #
 #  F90 version using mpifort
 #
-mpifort -O3 -frecursive -Wall -o ppdfit com_ppdfit.F90 ppdfit.F90 \
+mpifort -O3 -frecursive -Wall -o ppdfit data_types.F90 com_ppdfit.F90 ppdfit.F90 \
 difdin.F90 diffit.F90 difout.F90 polfit.F90 \
 svdfit.F90 svdcmp.F90 svbksb.F90 pythag.F90 bfunct.F90 -lm
 #

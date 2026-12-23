@@ -1,9 +1,0 @@
-#!/bin/sh
-#
-# script to make hamorf
-#
-# standard version using mpif77
-#
-mpif77 -o hamorf -O3 -fimplicit-none -Wall hamorf.f ../mcmlib/mcmlib.a
-#
-exit

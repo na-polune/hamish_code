@@ -4,7 +4,7 @@
 #
 #  F90 version using mpifort
 #
-mpifort -O3 -Wall -o ppdiff com_diffin.F90 com_ppdcom.F90 ppdiff.F90 \
+mpifort -O3 -Wall -o ppdiff data_types.F90 com_diffin.F90 com_ppdcom.F90 ppdiff.F90 \
 fndchk.F90 pdspec.F90 pdthmo.F90 pddiff.F90 pdcoll.F90 \
 moltab.F90 visdat.F90 difdat.F90 condat.F90 tdrdat.F90 outmol.F90 \
 nondim.F90 \

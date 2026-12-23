@@ -25,3 +25,7 @@
 /run/dmp[io]*.dat
 /run/fort.*
 /run/test_results/
+
+# Test builds and results
+/tests/build/
+__pycache__/

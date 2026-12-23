@@ -1,0 +1,27 @@
+# Compiler output
+*.o
+*.mod
+*.a
+
+# Executables
+/src/hamish
+/src/hamorf
+/src/stoich
+/src/toview
+/src/toview_source/toview_rsc
+/src/toview_source/toview_ua
+/src/toview_source/toview_source_rsc/tofort
+/src/confix_source/confix
+/src/dmpfix_source/dmpfix
+/src/ppchem/pp*
+/src/ppchem/codes/*/pp*
+!/src/ppchem/codes/*/pp*.F90
+
+# Run output
+/run/*.res
+/run/*.gnu
+/run/*.vtu
+/run/*.pvtu
+/run/dmp[io]*.dat
+/run/fort.*
+/run/test_results/

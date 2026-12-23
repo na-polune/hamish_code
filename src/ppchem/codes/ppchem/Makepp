@@ -3,7 +3,7 @@
 #
 #
 #
-gfortran -O3 -Wall -o ppchem com_chemin.F90 com_ppccom.F90 \
+gfortran -O3 -Wall -o ppchem data_types.F90 com_chemin.F90 com_ppccom.F90 \
 ppchem.F90 fcheck.F90 inlist.F90 ppmech.F90 ppmspc.F90 \
 ppmbdy.F90 ppmmec.F90 ppmrcf.F90 ppspec.F90 listem.F90 \
 output.F90 parser.F90 parmec.F90 erhand.F90 chkstr.F90 -lm

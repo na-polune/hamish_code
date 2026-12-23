@@ -1,9 +1,0 @@
-#!/bin/sh
-#
-# script to make stoich
-#
-# standard version using mpif77
-#
-mpif77 -o stoich -O3 -fimplicit-none -Wall stoich.f
-#
-exit

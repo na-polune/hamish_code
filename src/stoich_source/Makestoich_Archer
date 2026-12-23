@@ -1,9 +1,0 @@
-#!/bin/sh
-#
-# script to make stoich
-#
-# RSC 18-FEB-2021 modified for ARCHER
-#
-ftn -o stoich -O3 -fimplicit-none -Wall stoich.f
-#
-exit

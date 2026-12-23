@@ -1,9 +1,0 @@
-#!/bin/sh
-#
-#
-#
-#
-tar zcvf ppchkn_code.tar *.F90 *.chk *.cth \
-PPchkn Makepk Tarpk*
-#
-exit

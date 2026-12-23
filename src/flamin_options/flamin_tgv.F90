@@ -16,6 +16,7 @@ SUBROUTINE flamin
 ! -------------
 ! 28-DEC-2003:  CREATED FOR SENGA2
 ! 31-JUL-2010:  ADOPTED FOR HAMISH
+! 23-DEC-2026:  JL MORTON CODE IS NOW A 64-BIT INTEGER
 
 ! DESCRIPTION
 ! -----------
@@ -50,7 +51,7 @@ DOUBLE PRECISION :: xcoord,ycoord,zcoord
 DOUBLE PRECISION :: angfrx,angfry,angfrz
 DOUBLE PRECISION :: xrgmnt,yrgmnt,zrgmnt
 DOUBLE PRECISION :: gammar,rglocl,tketav,enstav
-INTEGER :: mcrun(nindmx)
+INTEGER(KIND=int64) :: mcrun
 INTEGER :: mlevel,mx,my,mz
 INTEGER :: jcell,jspec
 

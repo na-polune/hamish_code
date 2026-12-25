@@ -1,0 +1,66 @@
+*************************************************                               
+**                                             **                               
+**       HAMISH: Run control data file         **                               
+**                                             **                               
+*************************************************                               
+
+Global domain size (x,y,z) in metres:
+  1.0000E-02  1.0000E-02  1.0000E-02
+
+Global cells (x) init, base/max level, AMR (0/1=fix/adapt), R/TENO (0/1=R/T)
+     32      5     18      0      0
+
+Time step, start step, no of steps, switch (0/1=fix/adapt)
+  1.0000E-07       1      10       0
+
+Steps between dumps, reports, stats, results, t-hist; dump flag, results flag
+     10      1     10     10      1      1      1
+
+Cold start switch (0/1=cold start/restart), dump i/p flag (0/1=un/formatted)
+      0      1
+
+Initial turbulence generator
+switch (0=off, 1=new, 2=inlet);, random seed; turbulence parameters Rij, L
+   0  -1  1.00E+00  1.00E+00  1.00E+00  0.00E+00  0.00E+00  0.00E+00  5.00E-04
+
+Initial mesh adaption switch, flame generator switch (0=off, 1=on)
+      0      1
+
+Default initial conditions
+pressure, temperature, velocity components u,v,w, level set
+  1.0000E+05  3.0000E+02  0.0000E+00  0.0000E+00  0.0000E+00  0.0000E+00
+species mass fractions
+      2
+      1  1.0000000E+00
+      2  0.0000000E+00
+
+Global outer boundary condition types:
+one per line: x-left; x-right; y-left; y-right; z-left; z-right
+(1=periodic; 1a=inlet; 2b=outlet; 3c=wall; a,b,c denotes BC subtype)
+(five integer and five real parameters allowed for each)
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+ 1    0    0    0    0    0  0.00E+00  0.00E+00  0.00E+00  0.00E+00  0.00E+00
+
+Mesh ref/deref criteria, min/max ref levels, interval, interval min/max consts
+  1.5000E-01  2.5000E-02       5      18      10  1.0000E-05  1.0000E-04
+
+Mesh refinement scaling factors
+pressure, temperature, velocity components u,v,w, level set
+  2.0000E+00  1.0000E+00  1.0000E+00  1.0000E+00  1.0000E+00  1.0000E+00
+species mass fractions
+      1  1.0000E+00
+      2  1.0000E+00
+
+Molecular transport control data
+switches: mix.av, Soret, Dufour; TDR max.mol.mass
+      0      0      0      5.0000E+00
+
+Thermal radiation control data
+switch; reference temperature
+      0      3.0000E+02
+
+End of file

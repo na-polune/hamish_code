@@ -13,6 +13,7 @@ This repository is a fork based on HAMISH v2.17.
 
 [Quick start](#quick-start) |
 [Running your own case](#running-your-own-case) |
+[Testing](#testing) |
 [Layout](#layout) |
 [Reference](#reference) |
 [Licence](#licence)
@@ -54,6 +55,33 @@ work with the number of processes that wrote them; `src/hamorf` converts them.
 For 2D and 3D results, run `./Toview` in `run` to convert the output for
 ParaView.
 
+## Testing
+
+Run `tests/run_tests.sh` before opening a pull request. It needs Python 3 and
+takes about 80 seconds, and it gives up after 150 seconds. It builds a scratch
+copy in `tests/build`, so it does not change your source files or anything in
+`run`.
+
+| Check | Acceptance |
+| --- | --- |
+| Build | `Allmake` creates the solver, all eight pre-processors and the tools |
+| 1D methane-air flame, 25-step chemistry | Matches the stored v2.17 results to 1 part in 10^6 |
+| 1D propagating flame with AMR | Matches v2.17 to 1 part in 10^6, on the same mesh |
+| 3D Taylor-Green vortex | Matches v2.17 to 1 part in 10^6; conserves mass and energy to 1 part in 10^10 |
+| The same vortex on two processes | Every cell agrees with one process to 1 part in 10^10 |
+
+The comparisons with v2.17 use the minimum, maximum, mean, root mean square and
+first moment in x of every field, not every cell.
+
+The references in `tests/references` record what v2.17 calculates. They show
+that a change has not altered the results; they do not validate the physics
+against experiment. If a change is meant to alter the results, run
+`tests/run_tests.sh --update` and explain the new references in the pull
+request.
+
+The older scripts in `run/test_scripts` cannot run, because their case files are
+not in this repository.
+
 ## Layout
 
 | Path | Contents |
@@ -62,6 +90,7 @@ ParaView.
 | `src/*_options` | Alternative initial conditions, mesh criteria, Riemann solvers and HDF5 output |
 | `src/ppchem` | Pre-processors for chemistry, transport and radiation data |
 | `run` | Run directory, scripts and test scripts |
+| `tests` | Test script, its cases and stored references |
 | `casefiles` | Input and restart files for the standard cases |
 | `docs` | User guide: `hamuser.pdf` |
 

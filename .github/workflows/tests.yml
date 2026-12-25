@@ -15,12 +15,19 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
-      - name: Install the compiler and MPI
+      - name: Install the compiler, MPI and Matplotlib
         run: |
           sudo apt-get update
-          sudo apt-get install -y gfortran openmpi-bin libopenmpi-dev
+          sudo apt-get install -y gfortran openmpi-bin libopenmpi-dev python3-matplotlib
       - name: Build and check
         run: tests/run_tests.sh
+      - name: Keep the results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results
+          path: tests/build/results
+          if-no-files-found: ignore
       - name: Show the run logs
         if: failure()
         run: tail -n 30 tests/build/*/hamish.log || true

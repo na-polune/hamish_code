@@ -75,6 +75,18 @@ verify() {
   if $check "$@"; then pass "$name"; else fail "$name"; fi
 }
 
+# extract CASE DIRECTORY
+# Writes a table, and a plot if Matplotlib is installed, to tests/build/results.
+extract() {
+  local out=$work/results/$1
+  if python3 "$root/utils/extract_results.py" "$work/$2" --csv "$out.csv" \
+      ${plots:+--plot "$out.png"} > "$out.txt" 2>&1; then
+    pass "$1: results extracted"
+  else
+    fail "$1: results not extracted (see tests/build/results/$1.txt)"
+  fi
+}
+
 # compare_reference CASE DIRECTORY
 compare_reference() {
   if [ -n "$update" ]; then
@@ -90,7 +102,9 @@ compare_reference() {
 # library can hide a problem.
 
 rm -rf "$work"
-mkdir -p "$copy"
+mkdir -p "$copy" "$work/results"
+plots=
+if python3 -c "import matplotlib" 2> /dev/null; then plots=yes; fi
 git ls-files -z --cached --others --exclude-standard |
   while IFS= read -r -d '' file; do
     if [ -e "$file" ] || [ -L "$file" ]; then printf '%s\0' "$file"; fi
@@ -122,6 +136,7 @@ cp $cases/25step_mavt/dmpi_25step_mavt_soret_dufour_radn.dat \
    "$work/$name/dmpi0000000.dat"
 if run_case $name 1; then
   compare_reference $name $name
+  extract $name $name
 fi
 
 # ---------------------------------------------------------------------------
@@ -134,6 +149,7 @@ cp $cases/1step/chem_1step.dat "$work/$name/chem.dat"
 cp $cases/1step/dmpi0000000_1step_propag_adapt.dat "$work/$name/dmpi0000000.dat"
 if run_case $name 1; then
   compare_reference $name $name
+  extract $name $name
 fi
 
 # ---------------------------------------------------------------------------
@@ -153,6 +169,7 @@ for processes in 1 2; do
 done
 if [ $completed -eq 2 ]; then
   compare_reference $name ${name}_np1
+  extract $name ${name}_np1
   verify "$name: mass and energy are conserved" conserved "$work/${name}_np1"
   verify "$name: one and two processes agree" \
     same "$work/${name}_np1" "$work/${name}_np2"
@@ -160,6 +177,7 @@ fi
 
 # ---------------------------------------------------------------------------
 
+echo "Results: tests/build/results"
 if [ $failed -gt 0 ]; then
   echo "$failed check(s) failed."
   exit 1

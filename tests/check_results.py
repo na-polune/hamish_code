@@ -8,7 +8,6 @@
 Every number is compared relative to the largest value of its field.
 """
 
-import glob
 import json
 import math
 import os
@@ -19,48 +18,29 @@ REFERENCE_TOLERANCE = 1.0e-6
 # Conservation and process count should only show round-off.
 ROUND_OFF_TOLERANCE = 1.0e-10
 
-FIELDS = ["level_set", "density", "energy", "temperature", "pressure",
-          "momentum_x", "momentum_y", "momentum_z"]
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                os.pardir, "utils"))
+sys.dont_write_bytecode = True
+from extract_results import CONSERVED, ResultsError, read_conserved  # noqa: E402
 
 
-def read_results(directory, index):
-    """Returns the elapsed time and a list of cells sorted by position.
+def read_cells(directory, index):
+    """Returns the elapsed time, field names and a list of cells.
 
-    Each cell is (position, volume, field values). Results files hold the
-    processor rank followed by a one-digit index, so files from all ranks are
-    joined here.
+    Each cell is (position, volume, field values) in the form that HAMISH
+    stores, before any conversion to velocities or mass fractions.
     """
-    names = sorted(glob.glob(os.path.join(directory, "reso*%d.res" % index)))
-    if not names:
-        raise SystemExit("      no results file %d in %s" % (index, directory))
-    cells = []
-    for name in names:
-        with open(name) as results:
-            values = results.read().split()
-        lengths = [float(value) for value in values[2:5]]
-        base_size = float(values[5])
-        ncell, nspec = int(values[8]), int(values[9])
-        time = float(values[10])
-        ncolumn = 4 + len(FIELDS) + nspec
-        data = values[14:]
-        if len(data) != ncolumn * ncell:
-            raise SystemExit("      unexpected length: %s" % name)
-        columns = [[float(value) for value in data[i * ncell:(i + 1) * ncell]]
-                   for i in range(ncolumn)]
-        ndims = sum(1 for length in lengths if length > 0.0)
-        for cell in zip(*columns):
-            volume = (base_size / 2.0 ** cell[0]) ** ndims
-            cells.append((cell[1:4], volume, cell[4:]))
-    cells.sort(key=lambda cell: cell[0])
-    return time, cells
+    results = read_conserved(directory, index)
+    columns = results.columns
+    names = CONSERVED + [name for name in columns
+                         if name.startswith("species_")]
+    volumes = [size ** results.ndims for size in columns["cell_size"]]
+    positions = zip(columns["x"], columns["y"], columns["z"])
+    values = zip(*(columns[name] for name in names))
+    return results.time, names, list(zip(positions, volumes, values))
 
 
-def field_names(cells):
-    nspec = len(cells[0][2]) - len(FIELDS)
-    return FIELDS + ["species_%02d" % (i + 1) for i in range(nspec)]
-
-
-def summarise(time, cells):
+def summarise(time, names, cells):
     """Reduces the solution to a few numbers for each field.
 
     The first moment in x detects a change in position that leaves the mean,
@@ -69,7 +49,7 @@ def summarise(time, cells):
     total = math.fsum(volume for _, volume, _ in cells)
     length = max(position[0] for position, _, _ in cells)
     summary = {"time": time, "cells": len(cells), "fields": {}}
-    for i, name in enumerate(field_names(cells)):
+    for i, name in enumerate(names):
         values = [fields[i] for _, _, fields in cells]
         summary["fields"][name] = {
             "min": min(values),
@@ -100,7 +80,7 @@ def differs(value, expected, scale, tolerance):
 def check_reference(directory, case, update):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "references", case + ".json")
-    result = summarise(*read_results(directory, 1))
+    result = summarise(*read_cells(directory, 1))
     if update:
         with open(path, "w") as reference:
             json.dump(result, reference, indent=1)
@@ -131,10 +111,10 @@ def check_reference(directory, case, update):
 
 def check_conserved(directory):
     problems = []
-    _, before = read_results(directory, 0)
-    _, after = read_results(directory, 1)
+    _, names, before = read_cells(directory, 0)
+    _, _, after = read_cells(directory, 1)
     for name in ("density", "energy"):
-        i = FIELDS.index(name)
+        i = names.index(name)
         start = math.fsum(c[1] * c[2][i] for c in before)
         end = math.fsum(c[1] * c[2][i] for c in after)
         if differs(end / start, 1.0, 1.0, ROUND_OFF_TOLERANCE):
@@ -144,12 +124,12 @@ def check_conserved(directory):
 
 
 def check_same(first, second):
-    _, one = read_results(first, 1)
-    _, two = read_results(second, 1)
+    _, names, one = read_cells(first, 1)
+    _, _, two = read_cells(second, 1)
     if [c[0] for c in one] != [c[0] for c in two]:
         return report(["the meshes are different"])
     problems = []
-    for i, name in enumerate(field_names(one)):
+    for i, name in enumerate(names):
         scale = max(abs(c[2][i]) for c in one)
         gaps = [abs(a[2][i] - b[2][i]) for a, b in zip(one, two)]
         largest = max(gaps, key=lambda gap: (gap != gap, gap))
@@ -171,4 +151,7 @@ def main(arguments):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    try:
+        sys.exit(main(sys.argv[1:]))
+    except ResultsError as error:
+        sys.exit("      %s" % error)

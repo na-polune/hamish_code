@@ -520,25 +520,7 @@ INTEGER :: nrncel
 INTEGER :: istack,iefhwm
 
 ! CELFAC-----------------------------------------------------------------------
-! CELPOL-----------------------------------------------------------------------
-
-! CELL POLYNOMIAL COEFFICIENT DATA
-DOUBLE PRECISION :: pcoefy(0:npcfmx,nspcmx)
-DOUBLE PRECISION :: pcoefu(0:npcfmx,ncmpmx)
-DOUBLE PRECISION :: pcoefd(0:npcfmx),pcoefe(0:npcfmx)
-DOUBLE PRECISION :: pcoeft(0:npcfmx),pcoefp(0:npcfmx)
-
-DOUBLE PRECISION :: pcosfy(0:npcfmx,nspcmx,nfacmx)
-DOUBLE PRECISION :: pcosfu(0:npcfmx,ncmpmx,nfacmx)
-DOUBLE PRECISION :: pcosfd(0:npcfmx,nfacmx),pcosfe(0:npcfmx,nfacmx)
-DOUBLE PRECISION :: pcosft(0:npcfmx,nfacmx),pcosfp(0:npcfmx,nfacmx)
-
-DOUBLE PRECISION :: pcodfy(0:npcfmx,nspcmx)
-DOUBLE PRECISION :: pcodfu(0:npcfmx,ncmpmx)
-DOUBLE PRECISION :: pcodfd(0:npcfmx),pcodfe(0:npcfmx)
-DOUBLE PRECISION :: pcodft(0:npcfmx),pcodfp(0:npcfmx)
-
-! CELPOL-----------------------------------------------------------------------
+! CELL POLYNOMIAL COEFFICIENTS AND GAUSS POINT VALUES ARE IN CELL_WORK.F90
 ! CGPLOC-----------------------------------------------------------------------
 
 ! CELL GAUSS POINT LOCATION DATA
@@ -556,34 +538,6 @@ DOUBLE PRECISION :: subfaz(ng2dmx,nfacmx)
 INTEGER :: ncm2mx
 PARAMETER(ncm2mx = 5)
 
-DOUBLE PRECISION :: ygradb(nspcmx,ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: y2grdb(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygvalf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygradf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ymvalf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: cpsvlf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugvalf(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugradf(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugradb(ncmpmx,ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: u2grdb(ncm2mx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: dgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: pgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: tgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: t2grdb(ngpfmx,nfacmx),p2grdb(ngpfmx,nfacmx)
-DOUBLE PRECISION :: dgvalf(ngpfmx,nfacmx),dmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: tgvalf(ngpfmx,nfacmx),tgradf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: tmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: pgvalf(ngpfmx,nfacmx),pgradf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: pmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: egvalf(ngpfmx,nfacmx),emvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: cpvalf(ngpfmx,nfacmx),rgvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygvals(nspcmx,ng3dmx)
-DOUBLE PRECISION :: ugvals(ncmpmx,ng3dmx)
-DOUBLE PRECISION :: dgvals(ng3dmx),tgvals(ng3dmx),pgvals(ng3dmx)
-DOUBLE PRECISION :: cpvals(ng3dmx),rgvals(ng3dmx)
-DOUBLE PRECISION :: yevalc(nspcmx)
-DOUBLE PRECISION :: uevalc(ncmpmx)
-DOUBLE PRECISION :: devalc,tevalc,pevalc
 DOUBLE PRECISION :: gpfvol,gpflux
 INTEGER :: ngpfac,ngpvol
 

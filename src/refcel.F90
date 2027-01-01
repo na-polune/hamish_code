@@ -1,4 +1,4 @@
-SUBROUTINE refcel
+SUBROUTINE refcel(wk)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -15,6 +15,7 @@ SUBROUTINE refcel
 ! CHANGE RECORD
 ! -------------
 ! 30-JUN-2010:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -30,6 +31,7 @@ SUBROUTINE refcel
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -40,6 +42,11 @@ DOUBLE PRECISION :: gdltol
 PARAMETER(gdltol = 1.0D-10)
 DOUBLE PRECISION :: chitol
 PARAMETER(chitol = 1.0D-5)
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(IN) :: wk
 
 
 ! LOCAL DATA
@@ -54,6 +61,9 @@ INTEGER :: jspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(pcoefy => wk%pcoefy, pcoefu => wk%pcoefu, pcoefd => wk%pcoefd,  &
+          pcoefe => wk%pcoefe, pcoeft => wk%pcoeft, pcoefp => wk%pcoefp)
 
 ! =============================================================================
 
@@ -174,6 +184,8 @@ eruref = eruref*sfrefu(1)
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE refcel

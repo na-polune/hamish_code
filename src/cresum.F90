@@ -1,4 +1,4 @@
-SUBROUTINE cresum
+SUBROUTINE cresum(wk)
 
 ! *****************************************************************************
 
@@ -12,6 +12,7 @@ SUBROUTINE cresum
 ! CHANGE RECORD
 ! -------------
 ! 31-MAR-2025:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -28,7 +29,13 @@ SUBROUTINE cresum
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(IN) :: wk
 
 
 ! LOCAL DATA
@@ -39,6 +46,9 @@ INTEGER :: jspec,jlevel
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, pcoefy => wk%pcoefy, pcoefu => wk%pcoefu,  &
+          pcoefd => wk%pcoefd, pcoefe => wk%pcoefe)
 
 ! =============================================================================
 
@@ -93,6 +103,8 @@ END IF
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cresum

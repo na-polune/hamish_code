@@ -1,4 +1,4 @@
-SUBROUTINE cevlgp(ifcode)
+SUBROUTINE cevlgp(wk,ifcode)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-21  Time: 15:10:44
@@ -19,6 +19,7 @@ SUBROUTINE cevlgp(ifcode)
 ! 31-JUL-2020:  RSC MODIFIED FOR MIXTURE AVERAGED TRANSPORT
 ! 24-FEB-2021:  RSC MODIFIED FOR NSCBC DIFFUSION TERMS
 ! 01-JAN-2027:  JL SKIP FACES NORMAL TO INACTIVE DIRECTIONS
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -34,11 +35,13 @@ SUBROUTINE cevlgp(ifcode)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! ARGUMENT
 ! ========
+TYPE(cell_work_type), INTENT(INOUT) :: wk
 INTEGER, INTENT(IN) :: ifcode(nfacmx)
 
 
@@ -72,6 +75,20 @@ INTEGER :: jface,jfsub,jspec,jcomp,kcomp
 ! BEGIN
 ! =====
 
+ASSOCIATE(icell => wk%icell, yevalc => wk%yevalc, uevalc => wk%uevalc,  &
+          devalc => wk%devalc, ygvals => wk%ygvals, ugvals => wk%ugvals,  &
+          dgvals => wk%dgvals, tgvals => wk%tgvals, pgvals => wk%pgvals,  &
+          cpvals => wk%cpvals, rgvals => wk%rgvals, ygvalf => wk%ygvalf,  &
+          ygradf => wk%ygradf, ymvalf => wk%ymvalf, ugvalf => wk%ugvalf,  &
+          ugradf => wk%ugradf, dgvalf => wk%dgvalf, dmvalf => wk%dmvalf,  &
+          tgvalf => wk%tgvalf, tgradf => wk%tgradf, tmvalf => wk%tmvalf,  &
+          pgvalf => wk%pgvalf, pgradf => wk%pgradf, pmvalf => wk%pmvalf,  &
+          egvalf => wk%egvalf, cpvalf => wk%cpvalf, rgvalf => wk%rgvalf,  &
+          cpsvlf => wk%cpsvlf, ygradb => wk%ygradb, y2grdb => wk%y2grdb,  &
+          ugradb => wk%ugradb, u2grdb => wk%u2grdb, dgradb => wk%dgradb,  &
+          pgradb => wk%pgradb, tgradb => wk%tgradb, t2grdb => wk%t2grdb,  &
+          p2grdb => wk%p2grdb)
+
 ! =============================================================================
 
 ! LEVEL AND RECIPROCAL SIZE OF LOCAL CELL
@@ -86,10 +103,10 @@ yloc = zero
 zloc = zero
 
 ! EVALUATE THE POLYNOMIAL
-CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 ! TEMPERATURE AND PRIMITIVE VARIABLES
-CALL temper(deval,ueval,eeval,yeval,teval)
+CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 ! MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
 CALL cpmval(teval,yeval,cpeval,rceval)
@@ -122,10 +139,10 @@ DO jgpvol = 1, ngpvol
   zloc = gausvz(jgpvol)
 
 ! EVALUATE THE POLYNOMIAL
-  CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+  CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 ! TEMPERATURE AND PRIMITIVE VARIABLES
-  CALL temper(deval,ueval,eeval,yeval,teval)
+  CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 ! MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
   CALL cpmval(teval,yeval,cpeval,rceval)
@@ -178,10 +195,10 @@ DO jface = 1, nface
 !     CELL FACE VALUES
 
 !     EVALUATE THE POLYNOMIAL
-      CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+      CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 !     TEMPERATURE AND PRIMITIVE VARIABLES
-      CALL temper(deval,ueval,eeval,yeval,teval)
+      CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 !     MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
       CALL cpmval(teval,yeval,cpeval,rceval)
@@ -215,9 +232,9 @@ DO jface = 1, nface
 !     CELL FACE DERIVATIVES
 
 !     EVALUATE THE POLYNOMIAL
-      IF(idirn == 1) CALL cdvalx(xloc,yloc,zloc,ddval,udval,edval,ydval)
-      IF(idirn == 2) CALL cdvaly(xloc,yloc,zloc,ddval,udval,edval,ydval)
-      IF(idirn == 3) CALL cdvalz(xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 1) CALL cdvalx(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 2) CALL cdvaly(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 3) CALL cdvalz(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
 
 !     DERIVATIVES OF PRIMITIVE VARIABLES
       CALL cdprim(deval,eeval,ueval,teval,yeval,cveval,rceval,  &
@@ -267,10 +284,10 @@ DO jface = 1, nface
 !       CELL FACE VALUES
 
 !       EVALUATE THE POLYNOMIAL
-        CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+        CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 !       TEMPERATURE AND PRIMITIVE VARIABLES
-        CALL temper(deval,ueval,eeval,yeval,teval)
+        CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 !       MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
         CALL cpmval(teval,yeval,cpeval,rceval)
@@ -305,9 +322,9 @@ DO jface = 1, nface
 !       CELL FACE DERIVATIVES
 
 !       EVALUATE THE POLYNOMIAL
-        IF(idirn == 1) CALL cdvalx(xloc,yloc,zloc,ddval,udval,edval,ydval)
-        IF(idirn == 2) CALL cdvaly(xloc,yloc,zloc,ddval,udval,edval,ydval)
-        IF(idirn == 3) CALL cdvalz(xloc,yloc,zloc,ddval,udval,edval,ydval)
+        IF(idirn == 1) CALL cdvalx(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+        IF(idirn == 2) CALL cdvaly(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+        IF(idirn == 3) CALL cdvalz(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
 
 !       DERIVATIVES OF PRIMITIVE VARIABLES
         CALL cdprim(deval,eeval,ueval,teval,yeval,cveval,rceval,  &
@@ -354,10 +371,10 @@ DO jface = 1, nface
 !     CELL FACE VALUES
 
 !     EVALUATE THE POLYNOMIAL
-      CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+      CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 !     TEMPERATURE AND PRIMITIVE VARIABLES
-      CALL temper(deval,ueval,eeval,yeval,teval)
+      CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 !     MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
       CALL cpmval(teval,yeval,cpeval,rceval)
@@ -391,9 +408,9 @@ DO jface = 1, nface
 !     CELL FACE DERIVATIVES
 
 !     EVALUATE THE POLYNOMIAL
-      IF(idirn == 1) CALL cdvalx(xloc,yloc,zloc,ddval,udval,edval,ydval)
-      IF(idirn == 2) CALL cdvaly(xloc,yloc,zloc,ddval,udval,edval,ydval)
-      IF(idirn == 3) CALL cdvalz(xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 1) CALL cdvalx(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 2) CALL cdvaly(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
+      IF(idirn == 3) CALL cdvalz(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
 
 !     DERIVATIVES OF PRIMITIVE VARIABLES
       CALL cdprim(deval,eeval,ueval,teval,yeval,cveval,rceval,  &
@@ -437,10 +454,10 @@ DO jface = 1, nface
 !     CELL FACE VALUES
 
 !     EVALUATE THE POLYNOMIAL
-      CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+      CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 !     TEMPERATURE AND PRIMITIVE VARIABLES
-      CALL temper(deval,ueval,eeval,yeval,teval)
+      CALL temper(icell,deval,ueval,eeval,yeval,teval)
 
 !     RSC MODIFIED FOR NSCBC DIFFUSION TERMS
 !     SPECIES AND MIXTURE SPECIFIC HEAT CP AND MIXTURE GAS CONSTANT
@@ -481,7 +498,7 @@ DO jface = 1, nface
 !     CELL FACE DERIVATIVES
 
 !     EVALUATE THE POLYNOMIAL
-      CALL cdvalc(xloc,yloc,zloc,ddval,udval,edvalb,ydvalb)
+      CALL cdvalc(wk,xloc,yloc,zloc,ddval,udval,edvalb,ydvalb)
 
 !     RSC MODIFIED FOR NSCBC DIFFUSION TERMS
 !     SAVE THE DERIVATIVES OF THE CONSERVED VARIABLES
@@ -538,7 +555,7 @@ DO jface = 1, nface
 !       CELL FACE SECOND DERIVATIVES
 
 !       EVALUATE THE POLYNOMIAL
-        CALL c2valc(xloc,yloc,zloc,d2valb,u2valb,e2valb,y2valb)
+        CALL c2valc(wk,xloc,yloc,zloc,d2valb,u2valb,e2valb,y2valb)
 
 !       SECOND DERIVATIVES OF PRIMITIVE VARIABLES
         CALL c2prmc(deval,ueval,teval,yeval,ddval,udval,tdvalb,ydvalb,  &
@@ -589,6 +606,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cevlgp

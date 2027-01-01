@@ -1,4 +1,4 @@
-SUBROUTINE crepol
+SUBROUTINE crepol(wk)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -20,6 +20,7 @@ SUBROUTINE crepol
 ! 28-JUN-2024:  RSC UPDATED MEMORY MANAGEMENT
 ! 24-JUL-2024:  RSC UPDATED FOR EXTRA PERFORMANCE
 ! 02-DEC-2024:  RSC BUG FIX GLOBAL DOMAIN LENGTH
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -34,6 +35,7 @@ SUBROUTINE crepol
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -44,6 +46,11 @@ PARAMETER(tolsvd = 1.0D-5)
 ! RSC BUG FIX ZERO DOMAIN LENGTH
 DOUBLE PRECISION :: gdltol
 PARAMETER(gdltol = 1.0D-10)
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(INOUT) :: wk
 
 
 ! LOCAL DATA
@@ -66,6 +73,10 @@ INTEGER :: jclevl,jcsten,jscell,jslevl,jcomp,jspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, pcoefy => wk%pcoefy, pcoefu => wk%pcoefu,  &
+          pcoefd => wk%pcoefd, pcoefe => wk%pcoefe, pcodfy => wk%pcodfy,  &
+          pcodfu => wk%pcodfu, pcodfd => wk%pcodfd, pcodfe => wk%pcodfe)
 
 ! =============================================================================
 
@@ -262,6 +273,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE crepol

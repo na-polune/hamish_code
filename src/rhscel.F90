@@ -20,6 +20,7 @@ SUBROUTINE rhscel
 ! 28-FEB-2025:  RSC RENO+ IMPLEMENTATION
 ! 02-SEP-2025:  RSC INTRODUCE ADAPTIVE INTERVALS
 ! 01-JAN-2027:  JL SKIP FACES NORMAL TO INACTIVE DIRECTIONS
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -35,11 +36,13 @@ SUBROUTINE rhscel
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! LOCAL DATA
 ! ==========
+TYPE(cell_work_type) :: wk
 INTEGER :: ifcode(nfacmx)
 INTEGER :: jcell,jspec,jrncel,jface,iscode
 INTEGER :: iocell
@@ -103,10 +106,10 @@ DO jcell = 1, ncell
 ! =============================================================================
 
 ! CELL INDEX
-  icell = jcell
+  wk%icell = jcell
 
 ! CELL FACE STATUS CODES
-  iscode = nscode(icell)
+  iscode = nscode(wk%icell)
   ifcode(nfwest) = MOD(iscode,nsbase)
   iscode = iscode/nsbase
   ifcode(nfeast) = MOD(iscode,nsbase)
@@ -123,19 +126,19 @@ DO jcell = 1, ncell
 
 ! RECONSTRUCTION
 ! --------------
-  IF(nrepol(icell) > 0)CALL crestr
-  IF(nrepol(icell) <= 0)CALL crepol
+  IF(nrepol(wk%icell) > 0)CALL crestr(wk)
+  IF(nrepol(wk%icell) <= 0)CALL crepol(wk)
 ! RSC ADAPTIVE INTERVALS
-  IF(fladnt)CALL cresum
+  IF(fladnt)CALL cresum(wk)
 ! RSC RENO+ IMPLEMENTATION
-  IF(flteno)CALL crspol
-  CALL cevlgp(ifcode)
+  IF(flteno)CALL crspol(wk)
+  CALL cevlgp(wk,ifcode)
 
 ! =============================================================================
 
 ! SOURCE TERMS
 ! ------------
-  CALL csterm
+  CALL csterm(wk)
 
 ! =============================================================================
 
@@ -149,7 +152,7 @@ DO jcell = 1, ncell
 !   ----------
 !   ONLY THE FACES NORMAL TO ACTIVE DIRECTIONS
     DO jface = 1, 2*ndims
-      CALL cfluxf(jface)
+      CALL cfluxf(wk,jface)
     END DO
 
 !   ===========================================================================
@@ -173,22 +176,22 @@ DO jcell = 1, ncell
       IF(ifcode(jface) == nclean)THEN
 
 !       EVALUATE CLEAN CELL FACE FLUXES
-        CALL cfluxf(jface)
+        CALL cfluxf(wk,jface)
 
       ELSE IF(ifcode(jface) == n2htoh)THEN
 
 !       EVALUATE CELL FACE FLUXES FOR 2H TO H SIZE TRANSITION
-        CALL c2h2hf(jface)
+        CALL c2h2hf(wk,jface)
 
       ELSE IF(ifcode(jface) >= nhto2h)THEN
 
 !       EVALUATE CELL FACE FLUXES FOR H TO 2H SIZE TRANSITION
-        CALL ch22hf(jface,ifcode)
+        CALL ch22hf(wk,jface,ifcode)
 
       ELSE IF(ifcode(jface) >= nbcond)THEN
 
 !       EVALUATE CELL FACE FLUXES FOR BOUNDARY FACE
-        CALL cflbcf(jface,ifcode)
+        CALL cflbcf(wk,jface,ifcode)
 
       ELSE
 
@@ -238,13 +241,13 @@ DO jrncel = 1, nrncel
 
 ! CELL INDEXING
   jcell = nrnloc(jrncel)
-  icell = jcell
+  wk%icell = jcell
 
 ! CHECK PREVIOUS CELL
-  IF(icell /= iocell)THEN
+  IF(wk%icell /= iocell)THEN
 
 !   CELL FACE STATUS CODES
-    iscode = nscode(icell)
+    iscode = nscode(wk%icell)
     ifcode(nfwest) = MOD(iscode,nsbase)
     iscode = iscode/nsbase
     ifcode(nfeast) = MOD(iscode,nsbase)
@@ -259,16 +262,16 @@ DO jrncel = 1, nrncel
 
 !   RECONSTRUCTION
 !   --------------
-    IF(nrepol(icell) > 0)CALL crestr
-    IF(nrepol(icell) <= 0)CALL crepol
+    IF(nrepol(wk%icell) > 0)CALL crestr(wk)
+    IF(nrepol(wk%icell) <= 0)CALL crepol(wk)
 !   RSC ADAPTIVE INTERVALS
-    IF(fladnt)CALL cresum
+    IF(fladnt)CALL cresum(wk)
 !   RSC RENO+ IMPLEMENTATION
-    IF(flteno)CALL crspol
-    CALL cevlgp(ifcode)
+    IF(flteno)CALL crspol(wk)
+    CALL cevlgp(wk,ifcode)
 
 !   PREVIOUS CELL INDEX
-    iocell = icell
+    iocell = wk%icell
 
   END IF
 
@@ -283,22 +286,22 @@ DO jrncel = 1, nrncel
   IF(ifcode(jface) == nclean)THEN
 
 !   EVALUATE CLEAN CELL FACE FLUXES
-    CALL cfluxf(jface)
+    CALL cfluxf(wk,jface)
 
   ELSE IF(ifcode(jface) == n2htoh)THEN
 
 !   EVALUATE CELL FACE FLUXES FOR 2H TO H SIZE TRANSITION
-    CALL c2h2hf(jface)
+    CALL c2h2hf(wk,jface)
 
   ELSE IF(ifcode(jface) >= nhto2h)THEN
 
 !   EVALUATE CELL FACE FLUXES FOR H TO 2H SIZE TRANSITION
-    CALL ch22hf(jface,ifcode)
+    CALL ch22hf(wk,jface,ifcode)
 
   ELSE IF(ifcode(jface) >= nbcond)THEN
 
 !   EVALUATE CELL FACE FLUXES FOR BOUNDARY FACE
-    CALL cflbcf(jface,ifcode)
+    CALL cflbcf(wk,jface,ifcode)
 
   ELSE
 

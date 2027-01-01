@@ -1,4 +1,4 @@
-SUBROUTINE c2h2hf(iface)
+SUBROUTINE c2h2hf(wk,iface)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -21,6 +21,7 @@ SUBROUTINE c2h2hf(iface)
 ! 24-SEP-2024:  RSC BUG FIX P-GRADIENT
 ! 28-FEB-2025:  RSC RENO+ IMPLEMENTATION
 ! 31-MAR-2026:  RSC BUG FIX SORET EFFECT
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -37,11 +38,13 @@ SUBROUTINE c2h2hf(iface)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! ARGUMENTS
 ! =========
+TYPE(cell_work_type), INTENT(IN) :: wk
 INTEGER, INTENT(IN) :: iface
 
 
@@ -86,6 +89,13 @@ INTEGER :: jfsub,jface,jnext,jspec,kspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, ygvalf => wk%ygvalf, ygradf => wk%ygradf,  &
+          ymvalf => wk%ymvalf, ugvalf => wk%ugvalf, ugradf => wk%ugradf,  &
+          dgvalf => wk%dgvalf, dmvalf => wk%dmvalf, tgvalf => wk%tgvalf,  &
+          tgradf => wk%tgradf, tmvalf => wk%tmvalf, pgvalf => wk%pgvalf,  &
+          pgradf => wk%pgradf, pmvalf => wk%pmvalf, egvalf => wk%egvalf,  &
+          cpvalf => wk%cpvalf, rgvalf => wk%rgvalf)
 
 ! =============================================================================
 
@@ -550,6 +560,8 @@ neface(iface,icell) = 0
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE c2h2hf

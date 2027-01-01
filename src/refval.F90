@@ -16,6 +16,7 @@ SUBROUTINE refval(nrstat,ncocel,nsphys)
 ! -------------
 ! 12-JUN-2014:  CREATED
 ! 12-JUN-2024:  RSC UPDATED MEMORY MANAGEMENT
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -30,6 +31,7 @@ SUBROUTINE refval(nrstat,ncocel,nsphys)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -41,6 +43,7 @@ INTEGER, INTENT(IN) :: nsphys
 
 ! LOCAL DATA
 ! ==========
+TYPE(cell_work_type) :: wk
 DOUBLE PRECISION :: yrefin(nspcmx,0:7)
 DOUBLE PRECISION :: urefin(ncmpmx,0:7)
 DOUBLE PRECISION :: drefin(0:7),erefin(0:7)
@@ -173,17 +176,17 @@ DO jcell = 1, ncell
     jofcel(jofset) = jcell
 
 !   CELL INDEX
-    icell = ncocel(jcell)
+    wk%icell = ncocel(jcell)
 
 !   RECONSTRUCTION
-    CALL crepor
+    CALL crepor(wk)
 
 !   EVALUATE THE POLYNOMIAL
     cxsgn = offsgn(1,jofset)
     cysgn = offsgn(2,jofset)
     czsgn = offsgn(3,jofset)
 
-    CALL cevalr(cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
+    CALL cevalr(wk,cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
 
     drefin(jofset) = deval
     urefin(1,jofset) = ueval(1)
@@ -218,7 +221,7 @@ DO jcell = 1, ncell
       cysgn = offsgn(2,jofset)
       czsgn = offsgn(3,jofset)
 
-      CALL cevalr(cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
+      CALL cevalr(wk,cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
 
       drefin(jofset) = deval
       urefin(1,jofset) = ueval(1)

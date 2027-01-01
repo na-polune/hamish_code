@@ -1,4 +1,4 @@
-SUBROUTINE crspol
+SUBROUTINE crspol(wk)
 
 ! *****************************************************************************
 
@@ -12,6 +12,7 @@ SUBROUTINE crspol
 ! CHANGE RECORD
 ! -------------
 ! 28-FEB-2025:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -28,6 +29,7 @@ SUBROUTINE crspol
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -44,6 +46,11 @@ DOUBLE PRECISION, PARAMETER :: ctspar = 1.0D-6
 !DOUBLE PRECISION, PARAMETER :: ctspar = 1.0D-7
 DOUBLE PRECISION, PARAMETER :: ctlpar = 1.0D4
 !DOUBLE PRECISION, PARAMETER :: bigfac = 1.0D5
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(INOUT) :: wk
 
 
 ! LOCAL DATA
@@ -82,6 +89,10 @@ INTEGER :: jsecin,nsecin
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, pcoefy => wk%pcoefy, pcoefu => wk%pcoefu,  &
+          pcoefd => wk%pcoefd, pcoefe => wk%pcoefe, pcosfy => wk%pcosfy,  &
+          pcosfu => wk%pcosfu, pcosfd => wk%pcosfd, pcosfe => wk%pcosfe)
 
 ! =============================================================================
 
@@ -495,7 +506,7 @@ IF(ngamsm < 2+ncomp+nspec)THEN
   END DO
 
 ! APPLY THE LIMITER
-  CALL crelim
+  CALL crelim(wk)
   
 !! SWITCH TO 1ST ORDER
 !  pcoefd = zero
@@ -516,6 +527,8 @@ END IF
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE crspol

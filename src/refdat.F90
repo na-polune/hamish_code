@@ -18,6 +18,7 @@ SUBROUTINE refdat(ninddr,nindrr,nrstat,ncocel,nsphys,n2dref,n2refn)
 ! 25-APR-2015:  RSC REWRITTEN FOR WENO
 ! 12-JUN-2024:  RSC UPDATED MEMORY MANAGEMENT
 ! 02-APR-2025:  RSC BUG FIX BASE LEVEL
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -32,6 +33,7 @@ SUBROUTINE refdat(ninddr,nindrr,nrstat,ncocel,nsphys,n2dref,n2refn)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -51,6 +53,7 @@ INTEGER, INTENT(OUT) :: n2dref,n2refn
 
 ! LOCAL DATA
 ! ==========
+TYPE(cell_work_type) :: wk
 DOUBLE PRECISION :: errref
 INTEGER :: minddr(nsizmx),mindrr(nsizmx)
 INTEGER :: jcell,jspec
@@ -104,20 +107,20 @@ DO jcell = 1, ncell
 ! =============================================================================
 
 ! CELL INDEX
-  icell = jcell
+  wk%icell = jcell
 
 ! =============================================================================
 
 ! RECONSTRUCTION
 ! --------------
-  IF(nrepol(icell) > 0)CALL creres
-  IF(nrepol(icell) <= 0)CALL creref
+  IF(nrepol(wk%icell) > 0)CALL creres(wk)
+  IF(nrepol(wk%icell) <= 0)CALL creref(wk)
 
 ! =============================================================================
 
 ! EVALUATE DE/REFINEMENT CRITERIA
 ! -------------------------------
-  CALL refcel
+  CALL refcel(wk)
 
 ! =============================================================================
 

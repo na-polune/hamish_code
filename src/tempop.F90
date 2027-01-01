@@ -16,6 +16,7 @@ SUBROUTINE tempop(tout,pout)
 ! -------------
 ! 16-MAR-2008:  CREATED
 ! 22-AUG-2024:  RSC REFORMULATED FOR EXTRA PERFORMANCE
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -31,6 +32,7 @@ SUBROUTINE tempop(tout,pout)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -48,6 +50,7 @@ DOUBLE PRECISION, INTENT(OUT) :: pout(nsizmx)
 
 ! LOCAL DATA
 ! ==========
+TYPE(cell_work_type) :: wk
 DOUBLE PRECISION :: tcoeff(0:nctmax),tderiv(1:nctmax)
 DOUBLE PRECISION :: tempor,tfpoly,tdpoly,deltmp
 DOUBLE PRECISION :: ukuk,rgcmix
@@ -95,15 +98,15 @@ DO jcell = 1, ncell
 ! =============================================================================
 
 ! RECONSTRUCTION
-  icell = jcell
-  IF(nrepol(icell) > 0)CALL crestr
-  IF(nrepol(icell) <= 0)CALL crepol
+  wk%icell = jcell
+  IF(nrepol(wk%icell) > 0)CALL crestr(wk)
+  IF(nrepol(wk%icell) <= 0)CALL crepol(wk)
 
 ! AT CELL CENTRE
   xloc = zero
   yloc = zero
   zloc = zero
-  CALL cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+  CALL cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 ! =============================================================================
 

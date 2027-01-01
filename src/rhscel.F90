@@ -19,6 +19,7 @@ SUBROUTINE rhscel
 ! 29-AUG-2024:  RSC UPDATED FOR EXTRA PERFORMANCE
 ! 28-FEB-2025:  RSC RENO+ IMPLEMENTATION
 ! 02-SEP-2025:  RSC INTRODUCE ADAPTIVE INTERVALS
+! 01-JAN-2027:  JL SKIP FACES NORMAL TO INACTIVE DIRECTIONS
 
 ! DESCRIPTION
 ! -----------
@@ -146,17 +147,10 @@ DO jcell = 1, ncell
 
 !   CLEAN CELL
 !   ----------
-    CALL cfluxf(nfwest)
-
-    CALL cfluxf(nfeast)
-
-    CALL cfluxf(nfsuth)
-
-    CALL cfluxf(nfnrth)
-
-    CALL cfluxf(nflowr)
-
-    CALL cfluxf(nfuppr)
+!   ONLY THE FACES NORMAL TO ACTIVE DIRECTIONS
+    DO jface = 1, 2*ndims
+      CALL cfluxf(jface)
+    END DO
 
 !   ===========================================================================
 
@@ -171,6 +165,10 @@ DO jcell = 1, ncell
     DO jface = 1, nface
 
 !     -------------------------------------------------------------------------
+
+!     IN AN INACTIVE DIRECTION A CLEAN CELL IS ITS OWN NEIGHBOUR
+!     SO THE FLUXES CANCEL
+      IF(jface > 2*ndims .AND. ifcode(jface) == nclean)CYCLE
 
       IF(ifcode(jface) == nclean)THEN
 

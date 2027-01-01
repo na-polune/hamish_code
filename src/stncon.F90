@@ -22,6 +22,7 @@ SUBROUTINE stncon
 ! 22-AUG-2024:  RSC REFORMULATED FOR EXTRA PERFORMANCE
 ! 28-FEB-2025:  RSC RENO+ IMPLEMENTATION
 ! 15-JUL-2025:  RSC BUG FIX FACE NEIGHBOUR STENCIL COMPLETION
+! 01-JAN-2027:  JL BUG FIX INTEGER SIZE OF IREPOL
 
 ! DESCRIPTION
 ! -----------
@@ -219,7 +220,7 @@ INTEGER :: icpstn,nopstn,ilrstn
 INTEGER :: noneed,icneed,jcneed
 INTEGER :: nstart,nfinis
 INTEGER :: ilayer,jlayer,jolayr,nplayr
-INTEGER(KIND=int16) :: irepol
+INTEGER :: irepol
 INTEGER :: levcel
 INTEGER :: ntsten,nstnhw,nclnum
 INTEGER :: nstini,nstinc

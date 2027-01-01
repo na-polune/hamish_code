@@ -34,7 +34,7 @@ FC = mpifort
 FFLAGS = -O3 -fimplicit-none -frecursive -Wall
 
 # Source files
-SRC =   data_types.F90 com_hamish.F90 \
+SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 \
 	hamish.F90 steppr.F90 rhscel.F90 \
 	csterm.F90 uhrate.F90 ehrate.F90 chrate.F90 chothr.F90 \
         temper.F90 temprm.F90 tempin.F90 tempth.F90 temprs.F90 \
@@ -102,6 +102,11 @@ all: hamish
 
 hamish: $(OBJS)
 	$(FC) $(OBJS) -o hamish $(LIBS)
+
+# Shared modules: a change to one of these recompiles everything that uses it
+case_sizes.o: data_types.o
+com_hamish.o: case_sizes.o
+$(filter-out data_types.o case_sizes.o com_hamish.o,$(OBJS)): com_hamish.o
 
 # Add -pg for profiling
 #hamish: $(OBJS)

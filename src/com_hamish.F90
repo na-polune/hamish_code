@@ -4,39 +4,15 @@ MODULE com_hamish
 ! Date: 2024-05-27  Time: 16:12:14
 
 use data_types
+! SIZES TO SET FOR EACH CASE
+use case_sizes
 
-! SIZES TO SET-----------------------------------------------------------------
-
-! MAX SIZE OF LOCAL ARRAYS
-! SAME AS MAX NUMBER OF CELLS: INTERIOR PLUS HALO
-INTEGER :: nsizmx
-PARAMETER(nsizmx = 256000)
-
-! MAX NO OF SPECIES
-INTEGER :: nspcmx
-PARAMETER(nspcmx = 16)
-
-! MAX NO OF REACTION STEPS
-INTEGER :: nstpmx
-PARAMETER(nstpmx = 35)
-
-! MAX NUMBER OF PROCESSORS
-INTEGER :: npromx
-PARAMETER(npromx = 12288)
-
-! SIZES TO SET-----------------------------------------------------------------
 ! INTERNAL SIZES---------------------------------------------------------------
 
 ! MAX SIZE OF STENCILS
 ! MAX AVERAGE STENCIL SIZE
 INTEGER :: navsmx
 PARAMETER(navsmx = 50)
-! MAX STENCIL SIZE IN THE SOLVER
-INTEGER :: ncstmx
-PARAMETER(ncstmx = 200)
-! MAX STENCIL SIZE DURING CONSTRUCTION
-INTEGER :: ntstmx
-PARAMETER(ntstmx = 500)
 
 ! MAX NUMBER OF COEFFICIENTS FOR POLYNOMIAL RECONSTRUCTION
 INTEGER :: npcfmx

@@ -15,7 +15,7 @@ cp pres*.res $1
 cp temp*.res $1
 cp yf*.res $1
 #
-cp ../src/com_hamish.F90 $1
+cp ../src/case_sizes.F90 $1
 #
 cp hamish.res $1
 #

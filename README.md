@@ -34,14 +34,15 @@ gnuplot flame25.gnu
 
 ## 🔥 Running a case
 
-1. Set the array sizes in `src/com_hamish.F90`.
-2. Recompile: `cd src && rm -f hamish && touch *.F90 && make`. Removing the old
-   program first makes a failed build obvious.
+1. Set the array sizes in `src/case_sizes.F90`. Ready-made files for the supplied
+   mechanisms are in `src/case_sizes_options`.
+2. Recompile: `cd src && rm -f hamish && make`. Removing the old program first
+   makes a failed build obvious.
 3. In `run`, edit `cont.dat` (control data) and supply `chem.dat`, plus
    `diff.dat` and `radn.dat` if needed.
 4. Run on N processes: `cd run && ./Hamish N > hamish.res`
 
-`GetStarted` overwrites `src/com_hamish.F90` and the input files in `run`, so
+`GetStarted` overwrites `src/case_sizes.F90` and the input files in `run`, so
 do not run it again in a checkout that holds your own case. Restart files only
 work with the number of processes that wrote them; `src/hamorf` converts them.
 

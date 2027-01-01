@@ -113,7 +113,7 @@ git ls-files -z --cached --others --exclude-standard |
 cd "$copy"
 log=$work/build.log
 # These array sizes and this initial condition serve every case below.
-cp $cases/25step_mavt/com_hamish_25step_mavt_radn.F90 src/com_hamish.F90
+cp src/case_sizes_options/case_sizes_25step.F90 src/case_sizes.F90
 cp src/flamin_options/flamin_tgv.F90 src/flamin.F90
 (cd src && ./Allmake) > "$log" 2>&1 || true
 for program in hamish hamorf stoich toview \

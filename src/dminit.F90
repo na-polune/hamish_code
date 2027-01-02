@@ -107,51 +107,58 @@ IF(istat /= 0)CALL erhand('dminit','allocation failure for ysav.',4)
 
 ! =============================================================================
 
-! CELL FACE STACK
-ALLOCATE(neface(nfacmx,ncelhw), STAT=istat)
-IF(istat /= 0)CALL erhand('dminit','allocation failure for neface.',4)
-
-ALLOCATE(yeface(nspec,ngpfac,iefhwm), STAT=istat)
+! CELL FACE VALUES AND FLUXES
+! THE CELL FACE TABLE IS ALLOCATED IN SUBROUTINE CFHTAB
+ALLOCATE(yeface(nspec,ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for yeface.',4)
-ALLOCATE(ydface(nspec,ngpfac,iefhwm), STAT=istat)
+ALLOCATE(ydface(nspec,ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for ydface.',4)
-ALLOCATE(ymface(nspec,ngpfac,iefhwm), STAT=istat)
+ALLOCATE(ymface(nspec,ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for ymface.',4)
 
-ALLOCATE(ueface(ncomp,ngpfac,iefhwm), STAT=istat)
+ALLOCATE(ueface(ncomp,ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for ueface.',4)
-ALLOCATE(udface(ncomp,ngpfac,iefhwm), STAT=istat)
+ALLOCATE(udface(ncomp,ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for udface.',4)
 
-ALLOCATE(deface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(deface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for deface.',4)
-ALLOCATE(dmface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(dmface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for dmface.',4)
 
-ALLOCATE(teface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(teface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for teface.',4)
-ALLOCATE(tdface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(tdface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for tdface.',4)
-ALLOCATE(tmface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(tmface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for tmface.',4)
 
-ALLOCATE(peface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(peface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for peface.',4)
-ALLOCATE(pdface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(pdface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for pdface.',4)
-ALLOCATE(pmface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(pmface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for pmface.',4)
 
-ALLOCATE(eeface(ngpfac,iefhwm), STAT=istat)
-IF(istat /= 0)CALL erhand('dminit','allocation failure for peface.',4)
-
-ALLOCATE(cpface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(cpface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for cpface.',4)
-ALLOCATE(rgface(ngpfac,iefhwm), STAT=istat)
+ALLOCATE(rgface(ngpfac,2,iefhwm), STAT=istat)
 IF(istat /= 0)CALL erhand('dminit','allocation failure for rgface.',4)
 
-ALLOCATE(nfstak(iefhwm), STAT=istat)
-IF(istat /= 0)CALL erhand('dminit','allocation failure for nfstak.',4)
+ALLOCATE(yfface(nspec,iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for yfface.',4)
+ALLOCATE(ufface(ncomp,iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for ufface.',4)
+ALLOCATE(dfface(iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for dfface.',4)
+ALLOCATE(efface(iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for efface.',4)
+
+! =============================================================================
+
+! 2ND ORDER ERROR TERM OF EVERY CELL
+ALLOCATE(pcsqrc(5+nspec,ncelhw), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for pcsqrc.',4)
 
 ! =============================================================================
 

@@ -15,6 +15,7 @@ SUBROUTINE chothr(fbroad)
 ! CHANGE RECORD
 ! -------------
 ! 26-MAY-2023:  CREATED
+! 02-JAN-2027:  JL ALSO RUNS ON A GPU
 
 ! DESCRIPTION
 ! -----------
@@ -37,6 +38,9 @@ use com_hamish
 ! =========
 DOUBLE PRECISION, INTENT(OUT) :: fbroad
 
+
+! ALSO COMPILE THIS SUBROUTINE FOR A GPU
+!$OMP DECLARE TARGET
 
 ! BEGIN
 ! =====

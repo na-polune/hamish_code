@@ -1,4 +1,4 @@
-SUBROUTINE csterm
+SUBROUTINE csterm(wk)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -19,6 +19,7 @@ SUBROUTINE csterm
 ! 13-JAN-2022:  RSC MODIFIED FOR GAUSSIAN HEAT SOURCE
 ! 28-JUN-2024:  RSC UPDATED MEMORY MANAGEMENT
 ! 27-SEP-2024:  RSC UPDATED FOR PLOG REACTIONS
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -33,7 +34,13 @@ SUBROUTINE csterm
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(IN) :: wk
 
 
 ! LOCAL DATA
@@ -50,6 +57,9 @@ INTEGER :: jgpvol,jspec,ilevl
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, ygvals => wk%ygvals, dgvals => wk%dgvals,  &
+          tgvals => wk%tgvals, pgvals => wk%pgvals, rgvals => wk%rgvals)
 
 ! =============================================================================
 
@@ -111,6 +121,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE csterm

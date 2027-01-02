@@ -34,19 +34,42 @@ gnuplot flame25.gnu
 
 ## 🔥 Running a case
 
-1. Set the array sizes in `src/com_hamish.F90`.
-2. Recompile: `cd src && rm -f hamish && touch *.F90 && make`. Removing the old
-   program first makes a failed build obvious.
+1. Set the array sizes in `src/case_sizes.F90`. Ready-made files for the supplied
+   mechanisms are in `src/case_sizes_options`.
+2. Recompile: `cd src && rm -f hamish && make`. Removing the old program first
+   makes a failed build obvious.
 3. In `run`, edit `cont.dat` (control data) and supply `chem.dat`, plus
    `diff.dat` and `radn.dat` if needed.
-4. Run on N processes: `cd run && ./Hamish N > hamish.res`
+4. Run on N processes: `cd run && ./Hamish N > hamish.res`. To use T cores for
+   each process, run `./Hamish N T > hamish.res`.
 
-`GetStarted` overwrites `src/com_hamish.F90` and the input files in `run`, so
+`GetStarted` overwrites `src/case_sizes.F90` and the input files in `run`, so
 do not run it again in a checkout that holds your own case. Restart files only
 work with the number of processes that wrote them; `src/hamorf` converts them.
 
 For 2D and 3D results, run `./Toview` in `run` to convert the output for
 ParaView.
+
+## 🧪 GPU trial
+
+The solver itself runs on CPUs. A separate program tests its reaction rates and
+molecular transport on an NVIDIA GPU, using the state of the cells in your case.
+It compares the results and the times with the CPU.
+
+```bash
+sudo apt install gcc-offload-nvptx   # needs GCC 12 or later
+cd src && make gputrial
+```
+
+Then, in a new directory that holds the input files of the case, including
+`sten.dat`:
+
+```bash
+OMP_NUM_THREADS=6 mpirun --bind-to none -n 1 /path/to/src/gputrial 200000
+```
+
+The number is how many points to calculate. The output says whether a GPU was
+found; without one, the GPU version runs on the CPU.
 
 ## 📚 Reference
 

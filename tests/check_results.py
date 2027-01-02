@@ -2,10 +2,11 @@
 """Checks HAMISH results files. Called by run_tests.sh.
 
     check_results.py reference DIRECTORY CASE [--update]
+    check_results.py summary DIRECTORY
     check_results.py conserved DIRECTORY
     check_results.py same DIRECTORY DIRECTORY
 
-Every number is compared relative to the largest value of its field.
+"summary" prints the numbers of a new reference. Every number is compared relative to the largest value of its field.
 """
 
 import json
@@ -77,6 +78,11 @@ def differs(value, expected, scale, tolerance):
     return not abs(value - expected) <= tolerance * scale + 1.0e-12
 
 
+def print_summary(directory):
+    print(json.dumps(summarise(*read_cells(directory, 1)), indent=1))
+    return 0
+
+
 def check_reference(directory, case, update):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                         "references", case + ".json")
@@ -86,6 +92,8 @@ def check_reference(directory, case, update):
             json.dump(result, reference, indent=1)
             reference.write("\n")
         return 0
+    if not os.path.exists(path):
+        return report(["there is no reference for this case yet"])
     with open(path) as reference:
         expected = json.load(reference)
     problems = []
@@ -142,6 +150,8 @@ def main(arguments):
     if len(arguments) in (3, 4) and arguments[0] == "reference":
         return check_reference(arguments[1], arguments[2],
                                arguments[3:] == ["--update"])
+    if len(arguments) == 2 and arguments[0] == "summary":
+        return print_summary(arguments[1])
     if len(arguments) == 2 and arguments[0] == "conserved":
         return check_conserved(arguments[1])
     if len(arguments) == 3 and arguments[0] == "same":

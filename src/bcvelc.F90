@@ -21,6 +21,7 @@ SUBROUTINE bcvelc(jindex,gbcloc,btime,ubcval,uconst)
 !                 WITH (CO)SINUSOIDAL OR GAUSSIAN Y-PROFILE
 ! 06-MAR-2022:  RSC BUG FIX ZERO DOMAIN LENGTH
 ! 02-DEC-2024:  RSC BUG FIX GLOBAL DOMAIN LENGTH
+! 02-JAN-2027:  JL ALLOW FOR OPENMP THREADS
 
 ! DESCRIPTION
 ! -----------
@@ -236,6 +237,7 @@ ELSE IF(ngbprm(1,jbface) == 3)THEN
   ubcval(3) = ubctrb(3)*tovrnk
 
 ! STATISTICS
+!$OMP CRITICAL (inlets)
   nbcave = nbcave + 1
   ubcave(1) = ubcave(1) + ubcval(1)
   ubcave(2) = ubcave(2) + ubcval(2)
@@ -243,6 +245,7 @@ ELSE IF(ngbprm(1,jbface) == 3)THEN
   ubcvar(1) = ubcvar(1) + ubcval(1)*ubcval(1)
   ubcvar(2) = ubcvar(2) + ubcval(2)*ubcval(2)
   ubcvar(3) = ubcvar(3) + ubcval(3)*ubcval(3)
+!$OMP END CRITICAL (inlets)
 
 ! ADD THE MEAN INLET VELOCITY
   ubcval(jbdirn) = ubcval(jbdirn) + ubcset(jbdirn,jbface)

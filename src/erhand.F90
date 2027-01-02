@@ -16,6 +16,7 @@ SUBROUTINE erhand(crname,cerdes,isever)
 ! -------------
 ! 28-MAY-2009:  CREATED
 ! 22-AUG-2024:  UPDATE FIND EOF
+! 02-JAN-2027:  JL ALLOW FOR OPENMP THREADS
 
 ! DESCRIPTION
 ! -----------
@@ -53,6 +54,9 @@ INTEGER :: ircode,isevrr,lendes
 
 ! BEGIN
 ! =====
+
+! ONE THREAD AT A TIME
+!$OMP CRITICAL (errors)
 
 ! =============================================================================
 
@@ -176,6 +180,8 @@ ELSE IF(isevrr > nminor)THEN
   CLOSE(ncrept)
 
 END IF
+
+!$OMP END CRITICAL (errors)
 
 ! =============================================================================
 

@@ -1,4 +1,4 @@
-SUBROUTINE cdvalc(xloc,yloc,zloc,ddval,udval,edval,ydval)
+SUBROUTINE cdvalc(wk,xloc,yloc,zloc,ddval,udval,edval,ydval)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -15,6 +15,7 @@ SUBROUTINE cdvalc(xloc,yloc,zloc,ddval,udval,edval,ydval)
 ! CHANGE RECORD
 ! -------------
 ! 12-JAN-2019:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -31,11 +32,13 @@ SUBROUTINE cdvalc(xloc,yloc,zloc,ddval,udval,edval,ydval)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! ARGUMENTS
 ! =========
+TYPE(cell_work_type), INTENT(IN) :: wk
 DOUBLE PRECISION, INTENT(IN)  :: xloc
 DOUBLE PRECISION, INTENT(IN)  :: yloc
 DOUBLE PRECISION, INTENT(IN)  :: zloc
@@ -53,6 +56,9 @@ INTEGER :: iyspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(pcodfy => wk%pcodfy, pcodfu => wk%pcodfu, pcodfd => wk%pcodfd,  &
+          pcodfe => wk%pcodfe)
 
 ! =============================================================================
 
@@ -287,6 +293,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cdvalc

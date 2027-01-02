@@ -5,6 +5,7 @@
 
 # Executables
 /src/hamish
+/src/gputrial
 /src/hamorf
 /src/stoich
 /src/toview

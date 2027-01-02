@@ -4,39 +4,15 @@ MODULE com_hamish
 ! Date: 2024-05-27  Time: 16:12:14
 
 use data_types
+! SIZES TO SET FOR EACH CASE
+use case_sizes
 
-! SIZES TO SET-----------------------------------------------------------------
-
-! MAX SIZE OF LOCAL ARRAYS
-! SAME AS MAX NUMBER OF CELLS: INTERIOR PLUS HALO
-INTEGER :: nsizmx
-PARAMETER(nsizmx = 256000)
-
-! MAX NO OF SPECIES
-INTEGER :: nspcmx
-PARAMETER(nspcmx = 16)
-
-! MAX NO OF REACTION STEPS
-INTEGER :: nstpmx
-PARAMETER(nstpmx = 35)
-
-! MAX NUMBER OF PROCESSORS
-INTEGER :: npromx
-PARAMETER(npromx = 12288)
-
-! SIZES TO SET-----------------------------------------------------------------
 ! INTERNAL SIZES---------------------------------------------------------------
 
 ! MAX SIZE OF STENCILS
 ! MAX AVERAGE STENCIL SIZE
 INTEGER :: navsmx
 PARAMETER(navsmx = 50)
-! MAX STENCIL SIZE IN THE SOLVER
-INTEGER :: ncstmx
-PARAMETER(ncstmx = 200)
-! MAX STENCIL SIZE DURING CONSTRUCTION
-INTEGER :: ntstmx
-PARAMETER(ntstmx = 500)
 
 ! MAX NUMBER OF COEFFICIENTS FOR POLYNOMIAL RECONSTRUCTION
 INTEGER :: npcfmx
@@ -117,16 +93,29 @@ REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: ysav
 REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: usav
 REAL(KIND=dp), DIMENSION(:), ALLOCATABLE :: dsav,esav
 
-! CELL FACE STACK
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: neface
-REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: yeface,ydface,ymface
-REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: ueface,udface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: deface,dmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: teface,tdface,tmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: peface,pdface,pmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: eeface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: cpface,rgface
-INTEGER, DIMENSION(:), ALLOCATABLE :: nfstak
+! CELL FACE TABLE
+! neface(subface,face,cell) : INDEX OF EVERY CELL FACE, OR ZERO IF NOT USED
+! nfdirn(index)             : DIRECTION NORMAL TO THE CELL FACE
+INTEGER, DIMENSION(:,:,:), ALLOCATABLE :: neface
+INTEGER, DIMENSION(:), ALLOCATABLE :: nfdirn
+
+! VALUES ON THE TWO SIDES OF EVERY CELL FACE
+! SIDE 1 IS THE CELL AT THE LOWER COORDINATE, SIDE 2 THE CELL AT THE HIGHER
+REAL(KIND=dp), DIMENSION(:,:,:,:), ALLOCATABLE :: yeface,ydface,ymface
+REAL(KIND=dp), DIMENSION(:,:,:,:), ALLOCATABLE :: ueface,udface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: deface,dmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: teface,tdface,tmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: peface,pdface,pmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: cpface,rgface
+
+! FLUXES THROUGH EVERY CELL FACE
+REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: yfface
+REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: ufface
+REAL(KIND=dp), DIMENSION(:), ALLOCATABLE :: dfface,efface
+
+! 2ND ORDER ERROR TERM OF EVERY CELL FOR ADAPTIVE INTERVALS
+! DENSITY, THREE VELOCITY COMPONENTS, ENERGY, SPECIES
+REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: pcsqrc
 
 ! BOUNDARY CONDITION ARRAYS
 REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: bcoord
@@ -541,28 +530,11 @@ INTEGER :: nrncel
 ! CELFAC-----------------------------------------------------------------------
 
 ! CELL FACE DATA
-INTEGER :: istack,iefhwm
+! NUMBER OF CELL FACES ON THIS PROCESSOR
+INTEGER :: iefhwm
 
 ! CELFAC-----------------------------------------------------------------------
-! CELPOL-----------------------------------------------------------------------
-
-! CELL POLYNOMIAL COEFFICIENT DATA
-DOUBLE PRECISION :: pcoefy(0:npcfmx,nspcmx)
-DOUBLE PRECISION :: pcoefu(0:npcfmx,ncmpmx)
-DOUBLE PRECISION :: pcoefd(0:npcfmx),pcoefe(0:npcfmx)
-DOUBLE PRECISION :: pcoeft(0:npcfmx),pcoefp(0:npcfmx)
-
-DOUBLE PRECISION :: pcosfy(0:npcfmx,nspcmx,nfacmx)
-DOUBLE PRECISION :: pcosfu(0:npcfmx,ncmpmx,nfacmx)
-DOUBLE PRECISION :: pcosfd(0:npcfmx,nfacmx),pcosfe(0:npcfmx,nfacmx)
-DOUBLE PRECISION :: pcosft(0:npcfmx,nfacmx),pcosfp(0:npcfmx,nfacmx)
-
-DOUBLE PRECISION :: pcodfy(0:npcfmx,nspcmx)
-DOUBLE PRECISION :: pcodfu(0:npcfmx,ncmpmx)
-DOUBLE PRECISION :: pcodfd(0:npcfmx),pcodfe(0:npcfmx)
-DOUBLE PRECISION :: pcodft(0:npcfmx),pcodfp(0:npcfmx)
-
-! CELPOL-----------------------------------------------------------------------
+! CELL POLYNOMIAL COEFFICIENTS AND GAUSS POINT VALUES ARE IN CELL_WORK.F90
 ! CGPLOC-----------------------------------------------------------------------
 
 ! CELL GAUSS POINT LOCATION DATA
@@ -580,34 +552,6 @@ DOUBLE PRECISION :: subfaz(ng2dmx,nfacmx)
 INTEGER :: ncm2mx
 PARAMETER(ncm2mx = 5)
 
-DOUBLE PRECISION :: ygradb(nspcmx,ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: y2grdb(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygvalf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygradf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ymvalf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: cpsvlf(nspcmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugvalf(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugradf(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: ugradb(ncmpmx,ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: u2grdb(ncm2mx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: dgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: pgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: tgradb(ncmpmx,ngpfmx,nfacmx)
-DOUBLE PRECISION :: t2grdb(ngpfmx,nfacmx),p2grdb(ngpfmx,nfacmx)
-DOUBLE PRECISION :: dgvalf(ngpfmx,nfacmx),dmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: tgvalf(ngpfmx,nfacmx),tgradf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: tmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: pgvalf(ngpfmx,nfacmx),pgradf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: pmvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: egvalf(ngpfmx,nfacmx),emvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: cpvalf(ngpfmx,nfacmx),rgvalf(ngpfmx,nfacmx)
-DOUBLE PRECISION :: ygvals(nspcmx,ng3dmx)
-DOUBLE PRECISION :: ugvals(ncmpmx,ng3dmx)
-DOUBLE PRECISION :: dgvals(ng3dmx),tgvals(ng3dmx),pgvals(ng3dmx)
-DOUBLE PRECISION :: cpvals(ng3dmx),rgvals(ng3dmx)
-DOUBLE PRECISION :: yevalc(nspcmx)
-DOUBLE PRECISION :: uevalc(ncmpmx)
-DOUBLE PRECISION :: devalc,tevalc,pevalc
 DOUBLE PRECISION :: gpfvol,gpflux
 INTEGER :: ngpfac,ngpvol
 
@@ -742,5 +686,19 @@ PARAMETER(mminor = 100, mwarnn = 20, msever = 5)
 INTEGER :: jminor,jwarnn,jsever
 
 ! ERHNDL-----------------------------------------------------------------------
+
+! GPUDAT-----------------------------------------------------------------------
+! DATA THAT CHRATE AND TRANCO NEED ON A GPU
+! SUBROUTINE GPUSND COPIES THE VALUES: KEEP THE TWO LISTS THE SAME
+!$OMP DECLARE TARGET(nspec,nstep,clnten,ovwmol,effy3b,rparam,rclind,  &
+!$OMP   rctroe,rcsrif,rcothr,rcplog,amolgb,ncpoly,ncpom1,  &
+!$OMP   ncenth,ncenpy,diffmu,diffmw,crspec,cpspec,nsspec,  &
+!$OMP   nrspec,npspec,nrcpec,npcpec,nsslen,nrslen,npslen,  &
+!$OMP   nrclen,npclen,mblist,mglist,mllist,mtlist,mslist,  &
+!$OMP   molist,mplist,ncplog)
+!$OMP DECLARE TARGET(flmavt,flmtdr,pdifgb,tdifgb,viscco,condco,diffco,  &
+!$OMP   tdrcco,wilko1,wilko2,ncodif,ncotdr,ncovis,ncocon,  &
+!$OMP   ncodm1,ncotm1,ncovm1,ncocm1,alamda,olewis)
+! GPUDAT-----------------------------------------------------------------------
 
 END MODULE com_hamish

@@ -1,4 +1,4 @@
-SUBROUTINE cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
+SUBROUTINE cevall(wk,xloc,yloc,zloc,deval,ueval,eeval,yeval)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -15,6 +15,7 @@ SUBROUTINE cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
 ! CHANGE RECORD
 ! -------------
 ! 19-SEP-2014:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -30,11 +31,13 @@ SUBROUTINE cevall(xloc,yloc,zloc,deval,ueval,eeval,yeval)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! ARGUMENTS
 ! =========
+TYPE(cell_work_type), INTENT(IN) :: wk
 DOUBLE PRECISION, INTENT(IN)  :: xloc
 DOUBLE PRECISION, INTENT(IN)  :: yloc
 DOUBLE PRECISION, INTENT(IN)  :: zloc
@@ -54,6 +57,9 @@ INTEGER :: nkpoly,ipcoef,iyspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(pcoefy => wk%pcoefy, pcoefu => wk%pcoefu, pcoefd => wk%pcoefd,  &
+          pcoefe => wk%pcoefe)
 
 ! =============================================================================
 
@@ -133,6 +139,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cevall

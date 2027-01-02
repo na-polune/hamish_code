@@ -1,4 +1,4 @@
-SUBROUTINE cevalr(cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
+SUBROUTINE cevalr(wk,cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -15,6 +15,7 @@ SUBROUTINE cevalr(cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
 ! CHANGE RECORD
 ! -------------
 ! 19-SEP-2014:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -31,11 +32,13 @@ SUBROUTINE cevalr(cxsgn,cysgn,czsgn,deval,ueval,eeval,yeval)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
 ! ARGUMENTS
 ! =========
+TYPE(cell_work_type), INTENT(IN) :: wk
 DOUBLE PRECISION, INTENT(IN)  :: cxsgn
 DOUBLE PRECISION, INTENT(IN)  :: cysgn
 DOUBLE PRECISION, INTENT(IN)  :: czsgn
@@ -54,6 +57,9 @@ INTEGER :: nkpoly,ipcoef,iucomp,iyspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(pcoefy => wk%pcoefy, pcoefu => wk%pcoefu, pcoefd => wk%pcoefd,  &
+          pcoefe => wk%pcoefe)
 
 ! =============================================================================
 
@@ -154,6 +160,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cevalr

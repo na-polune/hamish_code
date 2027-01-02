@@ -33,8 +33,17 @@ FC = mpifort
 #FFLAGS = -O3 -fimplicit-none -fPIC -frecursive -Wall
 FFLAGS = -O3 -fimplicit-none -frecursive -Wall
 
+# OpenMP: runs on OMP_NUM_THREADS cores for each process, or one if not set
+# Leave empty to build without OpenMP
+# The solver itself does not use a GPU yet
+OMPFLAG = -fopenmp -foffload=disable
+
+# Trial on an NVIDIA GPU, for "make gputrial" only
+# Needs GCC 12 or later and the package gcc-offload-nvptx
+GPUFLAG = -fopenmp -foffload=nvptx-none -foffload-options=-lm
+
 # Source files
-SRC =   data_types.F90 com_hamish.F90 \
+SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 cell_work.F90 \
 	hamish.F90 steppr.F90 rhscel.F90 \
 	csterm.F90 uhrate.F90 ehrate.F90 chrate.F90 chothr.F90 \
         temper.F90 temprm.F90 tempin.F90 tempth.F90 temprs.F90 \
@@ -43,12 +52,12 @@ SRC =   data_types.F90 com_hamish.F90 \
 	rieman.F90 \
 	crepol.F90 crepor.F90 creref.F90 crelib.F90 crestr.F90 \
 	creres.F90 crestn.F90 \
-	crspol.F90 crelim.F90 cresum.F90 cresin.F90 crestt.F90 \
+	crspol.F90 crelim.F90 cresum.F90 cresad.F90 cresin.F90 crestt.F90 \
 	crcond.F90 crcocf.F90 cresto.F90 crescf.F90 \
 	cevlgp.F90 cevall.F90 cevalr.F90 \
        	cdvalx.F90 cdvaly.F90 cdvalz.F90 \
         cdvalc.F90 cdprim.F90 cdprmc.F90 c2valc.F90 c2prmc.F90 \
-	cfluxf.F90 c2h2hf.F90 ch22hf.F90 cflbcf.F90 cfhtab.F90 \
+	cfstor.F90 cfluxf.F90 cfsumm.F90 cflbcf.F90 cfhtab.F90 \
 	bcinit.F90 bcsync.F90 bcstep.F90 bcssym.F90 \
 	bcdens.F90 bctemp.F90 bcvelc.F90 bcmasf.F90 bcpres.F90 \
         turbin.F90 partrb.F90 diftrb.F90 difcel.F90 difcbc.F90 \
@@ -95,13 +104,32 @@ OBJS=$(SRC:.F90=.o)
 .F90.o: $(FC) $(INC) -c $<
 
 %.o: %.F90
-	$(FC) $(FFLAGS) -O3 -c $<
+	$(FC) $(FFLAGS) $(OMPFLAG) -O3 -c $<
 
 # Full make of hamish
 all: hamish
 
 hamish: $(OBJS)
-	$(FC) $(OBJS) -o hamish $(LIBS)
+	$(FC) $(OMPFLAG) $(OBJS) -o hamish $(LIBS)
+
+# Shared modules: a change to one of these recompiles everything that uses it
+case_sizes.o: data_types.o
+com_hamish.o: case_sizes.o
+cell_work.o: com_hamish.o
+$(filter-out data_types.o case_sizes.o com_hamish.o cell_work.o,$(OBJS)): cell_work.o
+
+# Trial of reaction rates and molecular transport on a GPU
+# These files are compiled again for the GPU; the rest is the same as hamish
+GPUSRC = com_hamish chrate chothr tranco gpusnd gpurat gputrn gputrial
+GPUOBJS = $(GPUSRC:=.gpu.o)
+
+%.gpu.o: %.F90
+	$(FC) $(FFLAGS) $(GPUFLAG) -O3 -c $< -o $@
+
+$(GPUOBJS): cell_work.o
+
+gputrial: $(GPUOBJS) $(filter-out hamish.o $(GPUSRC:=.o),$(OBJS))
+	$(FC) $(GPUFLAG) $^ -o gputrial $(LIBS)
 
 # Add -pg for profiling
 #hamish: $(OBJS)
@@ -110,4 +138,4 @@ hamish: $(OBJS)
 
 # Command to clean up after
 clean:
-	$(RM) *.o hamish core
+	$(RM) *.o hamish gputrial core

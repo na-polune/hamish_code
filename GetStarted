@@ -7,7 +7,7 @@ cd src
 #
 ./Allmake
 #
-cp ../casefiles/default/25step_mavt/com_hamish_25step_mavt_radn.F90 com_hamish.F90
+cp case_sizes_options/case_sizes_25step.F90 case_sizes.F90
 #
 touch *.F90
 make

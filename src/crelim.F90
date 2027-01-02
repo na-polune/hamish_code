@@ -1,4 +1,4 @@
-SUBROUTINE crelim
+SUBROUTINE crelim(wk)
 
 ! *****************************************************************************
 
@@ -12,6 +12,7 @@ SUBROUTINE crelim
 ! CHANGE RECORD
 ! -------------
 ! 31-MAR-2025:  CREATED
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -28,6 +29,7 @@ SUBROUTINE crelim
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -41,6 +43,11 @@ DOUBLE PRECISION :: smftol
 PARAMETER(smftol=1.0D-10)
 DOUBLE PRECISION :: epskkk
 PARAMETER(epskkk=1.0D0)
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(INOUT) :: wk
 
 
 ! LOCAL DATA
@@ -64,6 +71,9 @@ INTEGER :: jcomp,jspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, pcoefy => wk%pcoefy, pcoefu => wk%pcoefu,  &
+          pcoefd => wk%pcoefd, pcoefe => wk%pcoefe)
 
 ! =============================================================================
 
@@ -206,6 +216,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE crelim

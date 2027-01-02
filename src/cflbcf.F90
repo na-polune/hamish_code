@@ -1,4 +1,4 @@
-SUBROUTINE cflbcf(iface,ifcode)
+SUBROUTINE cflbcf(wk,iface,ifcode)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -23,6 +23,7 @@ SUBROUTINE cflbcf(iface,ifcode)
 ! 15-JUN-2023:  RSC BUG FIX SORET EFFECT
 ! 21-JUN-2023:  RSC BUG FIX SORET EFFECT
 ! 31-MAR-2026:  RSC BUG FIX SORET EFFECT
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -39,6 +40,7 @@ SUBROUTINE cflbcf(iface,ifcode)
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -49,6 +51,7 @@ DOUBLE PRECISION, PARAMETER :: uesafe = 1.0D-10
 
 ! ARGUMENTS
 ! =========
+TYPE(cell_work_type), INTENT(IN) :: wk
 INTEGER, INTENT(IN) :: iface
 INTEGER, INTENT(IN) :: ifcode(nfacmx)
 
@@ -121,6 +124,17 @@ INTEGER :: jspec,kspec,lspec
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, uevalc => wk%uevalc, ygvalf => wk%ygvalf,  &
+          ygradf => wk%ygradf, ymvalf => wk%ymvalf, ugvalf => wk%ugvalf,  &
+          ugradf => wk%ugradf, dgvalf => wk%dgvalf, dmvalf => wk%dmvalf,  &
+          tgvalf => wk%tgvalf, tgradf => wk%tgradf, tmvalf => wk%tmvalf,  &
+          pgvalf => wk%pgvalf, pgradf => wk%pgradf, pmvalf => wk%pmvalf,  &
+          egvalf => wk%egvalf, cpvalf => wk%cpvalf, rgvalf => wk%rgvalf,  &
+          cpsvlf => wk%cpsvlf, ygradb => wk%ygradb, y2grdb => wk%y2grdb,  &
+          ugradb => wk%ugradb, u2grdb => wk%u2grdb, dgradb => wk%dgradb,  &
+          pgradb => wk%pgradb, tgradb => wk%tgradb, t2grdb => wk%t2grdb,  &
+          p2grdb => wk%p2grdb)
 
 ! =============================================================================
 
@@ -1447,6 +1461,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE cflbcf

@@ -100,7 +100,7 @@ CALL p_gthi(nstnlo,1,nslrcv,npromx)
 CALL p_gthi(nstnhi,1,nshrcv,npromx)
 CALL p_gthr(rstnav,1,rsarcv,npromx)
 
-! GATHER CELL FACE HASH TABLE INFO
+! GATHER CELL FACE INFO
 CALL p_gthi(iefhwm,1,nefrcv,npromx)
 
 ! =============================================================================
@@ -178,7 +178,7 @@ IF(iproc == 0)THEN
     END IF
   END DO
 
-! PROCESS CELL FACE HASH TABLE INFO
+! PROCESS CELL FACE INFO
   nefrlo = nefrcv(1)
   nefrhi = nefrcv(1)
   nefplo = 1
@@ -250,7 +250,7 @@ IF(iproc == 0)THEN
   WRITE(ncrept,9330)rsarhi,nsaphi
   WRITE(ncrept,*)
 
-! CELL FACE HASH TABLE REPORT
+! CELL FACE REPORT
   WRITE(ncrept,9400)nefrlo,nefplo
   WRITE(ncrept,9410)nefrhi,nefphi
   WRITE(ncrept,*)
@@ -297,8 +297,8 @@ RETURN
 9320  FORMAT(' Min av stencil size',f10.2,'  on proc', i10)
 9330  FORMAT(' Max av stencil size',f10.2,'  on proc', i10)
 
-9400  FORMAT(' Min cell face hash table size   ',i10,'  on proc', i10)
-9410  FORMAT(' Max cell face hash table size   ',i10,'  on proc', i10)
+9400  FORMAT(' Min number of cell faces        ',i10,'  on proc', i10)
+9410  FORMAT(' Max number of cell faces        ',i10,'  on proc', i10)
 
 9900  FORMAT(a79)
 

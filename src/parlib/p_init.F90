@@ -15,6 +15,7 @@ SUBROUTINE p_init
 ! CHANGE RECORD
 ! -------------
 ! 24-MAR-2003:  CREATED
+! 02-JAN-2027:  JL ALLOW FOR OPENMP THREADS
 
 ! DESCRIPTION
 ! -----------
@@ -34,7 +35,7 @@ use mpi
 
 ! LOCAL DATA
 ! ==========
-INTEGER :: ierror
+INTEGER :: ierror,iprovd
 
 
 ! BEGIN
@@ -43,7 +44,8 @@ INTEGER :: ierror
 ! =============================================================================
 
 ! INITIALISE MPI
-CALL mpi_init(ierror)
+! WITH OPENMP ANY THREAD MAY STOP THE RUN, BUT ONLY ONE AT A TIME CALLS MPI
+CALL mpi_init_thread(mpi_thread_serialized,iprovd,ierror)
 
 ! =============================================================================
 

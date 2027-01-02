@@ -16,6 +16,7 @@ SUBROUTINE starth
 ! -------------
 ! 11-JUN-2008:  CREATED
 ! 31-JUL-2020:  RSC MODIFIED FOR MIXTURE AVERAGED TRANSPORT
+! 02-JAN-2027:  JL REPORT THE NUMBER OF OPENMP THREADS
 
 ! DESCRIPTION
 ! -----------
@@ -30,6 +31,7 @@ SUBROUTINE starth
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+!$ use omp_lib
 ! -----------------------------------------------------------------------------
 
 
@@ -54,6 +56,8 @@ PARAMETER(lenlin = 79)
 
 ! LOCAL DATA
 ! ===========
+INTEGER :: nthrds
+!$ INTEGER :: lenthr
 INTEGER :: ic
 CHARACTER (LEN=1) :: pnflag
 
@@ -73,6 +77,12 @@ CALL p_init
 CALL p_size(nproc,iproc)
 nprm1 = nproc - 1
 ovproc = one/REAL(nproc)
+
+! USE ONE OPENMP THREAD ON EACH PROCESSOR UNLESS OMP_NUM_THREADS IS SET
+nthrds = 1
+!$ CALL GET_ENVIRONMENT_VARIABLE('OMP_NUM_THREADS',LENGTH=lenthr)
+!$ IF(lenthr == 0)CALL omp_set_num_threads(1)
+!$ nthrds = omp_get_max_threads()
 
 ! =============================================================================
 
@@ -127,6 +137,8 @@ IF(iproc == 0)THEN
   WRITE(ncrept,9010)
   WRITE(ncrept,9000)clstar
   WRITE(ncrept,*)
+  WRITE(ncrept,9050)nproc,nthrds
+  WRITE(ncrept,*)
 
   WRITE(ncrept,*)'==========='
   WRITE(ncrept,*)'REPORT FILE'
@@ -163,6 +175,7 @@ RETURN
 9020  FORMAT('**',18X,'DIRECT NUMERICAL SIMULATION CODE HAMISH', 18X,'**')
 9030  FORMAT('**',31X,'Stewart Cant',32X,'**')
 9040  FORMAT('**',16X,'Cambridge University Engineering Department', 16X,'**')
+9050  FORMAT(' Processes: ',I6,'   OpenMP threads for each process: ',I4)
 
 ! =============================================================================
 

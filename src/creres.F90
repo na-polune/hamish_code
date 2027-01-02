@@ -1,4 +1,4 @@
-SUBROUTINE creres
+SUBROUTINE creres(wk)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -17,6 +17,7 @@ SUBROUTINE creres
 ! 11-NOV-2018:  CREATED
 ! 31-OCT-2020:  RSC REVISED STORAGE OF STENCILS
 ! 23-JUL-2024:  RSC UPDATED FOR EXTRA PERFORMANCE
+! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -33,6 +34,7 @@ SUBROUTINE creres
 ! -----------------------------------------------------------------------------
 use data_types
 use com_hamish
+use cell_work
 ! -----------------------------------------------------------------------------
 
 
@@ -40,6 +42,11 @@ use com_hamish
 ! ==========
 DOUBLE PRECISION :: tolsvd
 PARAMETER(tolsvd = 1.0D-5)
+
+
+! ARGUMENT
+! ========
+TYPE(cell_work_type), INTENT(INOUT) :: wk
 
 
 ! LOCAL DATA
@@ -57,6 +64,12 @@ INTEGER :: invndx,jstinv
 
 ! BEGIN
 ! =====
+
+ASSOCIATE(icell => wk%icell, pcoefy => wk%pcoefy, pcoefu => wk%pcoefu,  &
+          pcoefd => wk%pcoefd, pcoefe => wk%pcoefe, pcoeft => wk%pcoeft,  &
+          pcoefp => wk%pcoefp, pcodfy => wk%pcodfy, pcodfu => wk%pcodfu,  &
+          pcodfd => wk%pcodfd, pcodfe => wk%pcodfe, pcodft => wk%pcodft,  &
+          pcodfp => wk%pcodfp)
 
 ! =============================================================================
 
@@ -175,6 +188,8 @@ END DO
 
 ! =============================================================================
 
+
+END ASSOCIATE
 
 RETURN
 END SUBROUTINE creres

@@ -21,6 +21,8 @@ SUBROUTINE tranco(tlocal,plocal,dlocal,cplocl,wmlocl,ylocal,  &
 ! 25-MAY-2023:  RSC BUG FIX THERMAL DIFFUSION RATIO
 ! 29-MAR-2026:  RSC BUG FIX THERMAL DIFFUSION RATIO
 ! 26-MAY-2026:  RSC INITIALISE THERMAL DIFFUSION RATIO FOR CONST LE
+! 01-JAN-2027:  JL REORDER LOOPS AND REMOVE REPEATED ROOTS FOR SPEED
+! 02-JAN-2027:  JL ALSO RUNS ON A GPU
 
 ! DESCRIPTION
 ! -----------
@@ -56,12 +58,16 @@ DOUBLE PRECISION, INTENT(OUT) :: tdlocl(nspcmx)
 ! ==========
 DOUBLE PRECISION :: dmspec(nspcmx,nspcmx)
 DOUBLE PRECISION :: vsspec(nspcmx),tcspec(nspcmx)
-DOUBLE PRECISION :: xmolfr(nspcmx)
+DOUBLE PRECISION :: vsroot(nspcmx),ovroot(nspcmx)
+DOUBLE PRECISION :: xmolfr(nspcmx),tdspec(nspcmx)
 DOUBLE PRECISION :: thcocp,tratio,pratio,dfactr
 DOUBLE PRECISION :: vssum1,vssum2,tcsum1,tcsum2,tdrsum
 DOUBLE PRECISION :: fornow
 INTEGER :: jspec,kspec,jcoeff
 
+
+! ALSO COMPILE THIS SUBROUTINE FOR A GPU
+!$OMP DECLARE TARGET
 
 ! BEGIN
 ! =====
@@ -98,13 +104,15 @@ IF(flmavt)THEN
       fornow = viscco(jcoeff,jspec) + fornow*tratio
     END DO
     vsspec(jspec) = fornow
+!   ROOTS ARE TAKEN ONCE PER SPECIES, NOT ONCE PER PAIR OF SPECIES
+    vsroot(jspec) = SQRT(fornow)
+    ovroot(jspec) = one/vsroot(jspec)
   END DO
   vslocl = zero
   DO jspec = 1, nspec
     vssum1 = zero
     DO kspec = 1, nspec
-      vssum2 = SQRT(vsspec(jspec)/vsspec(kspec))
-      vssum2 = one + vssum2*wilko2(kspec,jspec)
+      vssum2 = one + vsroot(jspec)*ovroot(kspec)*wilko2(kspec,jspec)
       vssum2 = vssum2*vssum2*wilko1(kspec,jspec)
       vssum1 = vssum1 + xmolfr(kspec)*vssum2
     END DO
@@ -134,11 +142,13 @@ IF(flmavt)THEN
 ! ------------------------------
   DO jspec = 1, nspec
     DO kspec = 1, jspec
-      fornow = diffco(ncodif,kspec,jspec)
-      DO jcoeff = ncodm1,1,-1
-        fornow = diffco(jcoeff,kspec,jspec) + fornow*tratio
+      dmspec(kspec,jspec) = diffco(ncodif,kspec,jspec)
+    END DO
+    DO jcoeff = ncodm1,1,-1
+      DO kspec = 1, jspec
+        dmspec(kspec,jspec) = diffco(jcoeff,kspec,jspec)  &
+                            + dmspec(kspec,jspec)*tratio
       END DO
-      dmspec(kspec,jspec) = fornow
     END DO
   END DO
   DO jspec = 1, nspec
@@ -177,17 +187,19 @@ IF(flmavt)THEN
 !
     DO jspec = 1, nspec
 
+!     SPECIES THERMAL DIFFUSION RATIO FROM POLYNOMIAL
       DO kspec = 1, nspec
-
-!       SPECIES THERMAL DIFFUSION RATIO FROM POLYNOMIAL
-        tdrsum = tdrcco(ncotdr,kspec,jspec)
-        DO jcoeff = ncotm1,1,-1
-          tdrsum = tdrcco(jcoeff,kspec,jspec) + tdrsum*tratio
+        tdspec(kspec) = tdrcco(ncotdr,kspec,jspec)
+      END DO
+      DO jcoeff = ncotm1,1,-1
+        DO kspec = 1, nspec
+          tdspec(kspec) = tdrcco(jcoeff,kspec,jspec) + tdspec(kspec)*tratio
         END DO
+      END DO
 
-!       MIXTURE THERMAL DIFFUSION RATIO FROM COMBINATION RULE
-        tdlocl(jspec) = tdlocl(jspec) + xmolfr(kspec)*tdrsum
-
+!     MIXTURE THERMAL DIFFUSION RATIO FROM COMBINATION RULE
+      DO kspec = 1, nspec
+        tdlocl(jspec) = tdlocl(jspec) + xmolfr(kspec)*tdspec(kspec)
       END DO
 
     END DO

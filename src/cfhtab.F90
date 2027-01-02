@@ -16,11 +16,14 @@ SUBROUTINE cfhtab
 ! -------------
 ! 08-NOV-2020:  CREATED
 ! 11-JUN-2024:  RSC DYNAMIC MEMORY FOR CELL FACE HASH TABLE
+! 02-JAN-2027:  JL REWRITTEN TO GIVE EVERY CELL FACE ITS OWN INDEX
 
 ! DESCRIPTION
 ! -----------
 ! DNS CODE HAMISH
-! COMPUTES CELL FACE HASH TABLE HIGH WATER MARK
+! BUILDS THE CELL FACE TABLE
+! EVERY FACE OR SUBFACE BETWEEN TWO CELLS GETS ONE INDEX, WHICH BOTH CELLS USE
+! BOUNDARY FACES AND FACES BETWEEN TWO HALO CELLS ARE LEFT OUT
 
 ! *****************************************************************************
 
@@ -35,15 +38,11 @@ use com_hamish
 
 ! LOCAL DATA
 ! ==========
-! RSC 11-JUN-2024
-! LOCAL WORKSPACE FOR CELL FACE INDEX ARRAY AND CELL FACE FREE SLOT STACK
-INTEGER :: nlfloc(nfacmx,nsizmx)
-INTEGER :: nlstak(nsizmx)
-INTEGER :: ifcode(nfacmx)
-INTEGER :: jnexts(4)
-INTEGER :: jcell,jrncel,jnext,jface,kface,jfsub,iscode
-INTEGER :: ieface,jeface
-INTEGER :: iocell
+! NUMBER OF CELLS FOUND ON EACH SIDE OF EVERY CELL FACE
+INTEGER, ALLOCATABLE :: nfside(:,:)
+INTEGER :: jcell,jrncel,jface,jfsub,jeface,iside
+INTEGER :: iscode,jfcode
+INTEGER :: istat
 
 
 ! BEGIN
@@ -51,610 +50,124 @@ INTEGER :: iocell
 
 ! =============================================================================
 
-! RUN THROUGH ALL CELLS
-! INCLUDING HALO CELLS
-DO jcell = 1, ncell+nrcell
+ALLOCATE(neface(nfsub,nfacmx,ncelhw), STAT=istat)
+IF(istat /= 0)CALL erhand('cfhtab','allocation failure for neface.',4)
 
-! REINITIALISE THE CELL FACE INDEX ARRAY
-  DO jface = 1, nface
-    nlfloc(jface,jcell) = 0
-  END DO
-
-END DO
-! END OF RUN THROUGH ALL CELLS
-
-! REINITIALISE THE CELL FACE FREE SLOT STACK
-nlstak(1) = 0
-istack = 1
-
-! CELL FACE STACK HIGH WATER MARK
+neface = 0
 iefhwm = 0
 
 ! =============================================================================
 
-! LOOP OVER ALL CELLS
+! INTERIOR CELLS
 DO jcell = 1, ncell
 
-! =============================================================================
-
-! CELL FACE STATUS CODES
   iscode = nscode(jcell)
-  ifcode(nfwest) = MOD(iscode,nsbase)
-  iscode = iscode/nsbase
-  ifcode(nfeast) = MOD(iscode,nsbase)
-  iscode = iscode/nsbase
-  ifcode(nfsuth) = MOD(iscode,nsbase)
-  iscode = iscode/nsbase
-  ifcode(nfnrth) = MOD(iscode,nsbase)
-  iscode = iscode/nsbase
-  ifcode(nflowr) = MOD(iscode,nsbase)
-  iscode = iscode/nsbase
-  ifcode(nfuppr) = MOD(iscode,nsbase)
+  IF(iscode < nclean)CALL erhand('CFHTAB','invalid cell status code.',4)
 
-! =============================================================================
+  DO jface = 1, nface
 
-! CELL STATUS CODE
-  IF(nscode(jcell) == nclean)THEN
+!   CELL FACE STATUS CODE
+    jfcode = MOD(iscode,nsbase)
+    iscode = iscode/nsbase
 
-!   ===========================================================================
+!   IN AN INACTIVE DIRECTION A CLEAN CELL IS ITS OWN NEIGHBOUR
+!   SO THE FLUXES CANCEL
+    IF(jface > 2*ndims .AND. jfcode == nclean)CYCLE
 
-!   CLEAN CELL
-!   ----------
+    CALL addfac
 
-!   RUN THROUGH ALL FACES
-    DO jface = 1, nface
-
-!     NEXT-DOOR CELL INDEX
-      jnext = nxdoor(jface,jcell)
-
-!     CHECK FOR PRE-EXISTING CELL FACE VALUES
-      ieface = nlfloc(jface,jcell)
-
-      IF(ieface == 0)THEN
-
-!       POP A FREE SLOT OFF THE FREE SLOT STACK
-        IF(istack > 1)THEN
-          jeface = nlstak(istack)
-          istack = istack - 1
-        ELSE
-          jeface = nlstak(1) + 1
-          nlstak(1) = jeface
-        END IF
-
-!       CELL FACE HASH TABLE HIGH WATER MARK
-        iefhwm = MAX(iefhwm,jeface)
-        IF(iefhwm > nsizmx)  &
-            CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-!       STORE INDEX IN NEXT-DOOR CELL
-        kface = mapopp(jface)
-        nlfloc(kface,jnext) = jeface
-
-      ELSE
-
-!       PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-        IF(ieface < nlstak(1))THEN
-          istack = istack + 1
-          nlstak(istack) = ieface
-        ELSE
-          nlstak(1) = nlstak(1) - 1
-        END IF
-
-!       FREE THE SLOT
-        nlfloc(jface,jcell) = 0
-
-      END IF
-!     END OF CHECK FOR PRE-EXISTING CELL FACE VALUES
-
-    END DO
-!   END OF RUN THROUGH ALL FACES
-!   END OF CLEAN CELL
-
-!   ===========================================================================
-
-  ELSE IF(nscode(jcell) > nclean)THEN
-
-!   ===========================================================================
-
-!   CELL WITH SIZE TRANSITION OR BC
-!   -------------------------------
-
-!   RUN THROUGH ALL FACES
-    DO jface = 1, nface
-
-!     CELL FACE STATUS CODE
-      IF(ifcode(jface) == nclean)THEN
-
-!       =======================================================================
-
-!       CLEAN FACE
-!       ----------
-
-!       NEXT-DOOR CELL INDEX
-        jnext = nxdoor(jface,jcell)
-
-!       CHECK FOR PRE-EXISTING CELL FACE VALUES
-        ieface = nlfloc(jface,jcell)
-
-        IF(ieface == 0)THEN
-
-!         POP A FREE SLOT OFF THE FREE SLOT STACK
-          IF(istack > 1)THEN
-            jeface = nlstak(istack)
-            istack = istack - 1
-          ELSE
-            jeface = nlstak(1) + 1
-            nlstak(1) = jeface
-          END IF
-
-!         CELL FACE HASH TABLE HIGH WATER MARK
-          iefhwm = MAX(iefhwm,jeface)
-          IF(iefhwm > nsizmx)  &
-              CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-!         STORE INDEX IN NEXT-DOOR CELL
-          kface = mapopp(jface)
-          nlfloc(kface,jnext) = jeface
-
-        ELSE
-
-!         PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-          IF(ieface < nlstak(1))THEN
-            istack = istack + 1
-            nlstak(istack) = ieface
-          ELSE
-            nlstak(1) = nlstak(1) - 1
-          END IF
-
-!         FREE THE SLOT
-          nlfloc(jface,jcell) = 0
-
-        END IF
-!       END OF CHECK FOR PRE-EXISTING CELL FACE VALUES
-!       END OF CLEAN FACE
-
-!       =======================================================================
-
-      ELSE IF(ifcode(jface) == n2htoh)THEN
-
-!       =======================================================================
-
-!       2h TO h TRANSITION
-!       ------------------
-
-!       NEIGHBOUR ARRAY CONTAINS CELL INDEX
-!       FOR LOWEST-INDEXED NEIGHBOUR CELL
-        jnexts(1) = nxdoor(jface,jcell)
-
-!       GET THE OTHER THREE USING THEIR OWN CONNECTIVITY
-        kface = mcface(1,1,jface)
-        jnexts(2) = nxdoor(kface,jnexts(1))
-        kface = mcface(2,1,jface)
-        jnexts(3) = nxdoor(kface,jnexts(1))
-        kface = mcface(2,2,jface)
-        jnexts(4) = nxdoor(kface,jnexts(2))
-
-!       RUN THROUGH ALL SUBFACES
-        DO jfsub = 1,nfsub
-
-!         CHECK FOR PRE-EXISTING CELL FACE VALUES
-!         IN THIS SITUATION ONLY (2h TO h WITH PRE-EXISTING VALUES)
-!         STACK INDICES ARE STORED IN *NEXT-DOOR* CELLS
-          jnext = jnexts(jfsub)
-          kface = mapopp(jface)
-          ieface = nlfloc(kface,jnext)
-
-          IF(ieface == 0)THEN
-
-!           POP A FREE SLOT OFF THE FREE SLOT STACK
-            IF(istack > 1)THEN
-              jeface = nlstak(istack)
-              istack = istack - 1
-            ELSE
-              jeface = nlstak(1) + 1
-              nlstak(1) = jeface
-            END IF
-
-!           STORE INDEX IN NEXT-DOOR CELL
-            kface = mapopp(jface)
-            nlfloc(kface,jnexts(jfsub)) = jeface
-
-!           CELL FACE HASH TABLE HIGH WATER MARK
-            iefhwm = MAX(iefhwm,jeface)
-            IF(iefhwm > nsizmx)  &
-                CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-          ELSE
-
-            jeface = ieface
-
-!           PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-            IF(jeface < nlstak(1))THEN
-              istack = istack + 1
-              nlstak(istack) = jeface
-            ELSE
-              nlstak(1) = nlstak(1) - 1
-            END IF
-
-!           FREE THE SLOT IN *NEXT-DOOR* CELL
-            kface = mapopp(jface)
-            nlfloc(kface,jnext) = 0
-
-          END IF
-!         END OF CHECK FOR EXISTING CELL FACE VALUES
-
-        END DO
-!       END OF RUN THROUGH ALL SUBFACES
-
-!       FREE THE SLOT IN *LOCAL* CELL
-        nlfloc(jface,jcell) = 0
-
-!       =======================================================================
-
-      ELSE IF(ifcode(jface) >= nhto2h)THEN
-
-!       =======================================================================
-
-!       h TO 2h TRANSITION
-!       ------------------
-
-!       NEIGHBOUR ARRAY CONTAINS CELL INDEX FOR THE 2h NEIGHBOUR CELL
-        jnext = nxdoor(jface,jcell)
-
-!       CHECK FOR PRE-EXISTING CELL FACE VALUES
-        ieface = nlfloc(jface,jcell)
-
-        IF(ieface == 0)THEN
-
-!         POP A SLOT OFF THE FREE SLOT STACK
-          IF(istack > 1)THEN
-            jeface = nlstak(istack)
-            istack = istack - 1
-          ELSE
-            jeface = nlstak(1) + 1
-            nlstak(1) = jeface
-          END IF
-
-!         IN THIS SITUATION ONLY (h To 2h WITH NO PRE-EXISTING VALUES)
-!         STORE STACK INDEX IN NEXT-DOOR CELL
-!         FOR SIGNALLING ONLY
-!         STORE STACK INDEX IN *LOCAL* CELL
-          kface = mapopp(jface)
-          nlfloc(kface,jnext) = jeface
-          nlfloc(jface,jcell) = jeface
-
-!         CELL FACE HASH TABLE HIGH WATER MARK
-          iefhwm = MAX(iefhwm,jeface)
-          IF(iefhwm > nsizmx)  &
-              CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-        ELSE
-
-!         IEFACE CORRESPONDS TO LOCAL SUBFACE OF 2h NEIGHBOUR CELL
-
-!         PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-          IF(ieface < nlstak(1))THEN
-            istack = istack + 1
-            nlstak(istack) = ieface
-          ELSE
-            nlstak(1) = nlstak(1) - 1
-          END IF
-
-!         FREE THE SLOT
-          nlfloc(jface,jcell) = 0
-
-        END IF
-!       END OF CHECK FOR PRE-EXISTING CELL FACE VALUES
-
-!       =======================================================================
-
-      ELSE IF(ifcode(jface) >= nbcond)THEN
-
-!       =======================================================================
-
-!       BOUNDARY FACE
-!       -------------
-
-!       NO ACTION REQUIRED
-        CONTINUE
-
-!       =======================================================================
-
-      ELSE
-
-!       =======================================================================
-
-!       ERROR CONDITION = invalid cell face code
-        CALL erhand('CFHTAB','invalid cell face code.',4)
-
-!       =======================================================================
-
-      END IF
-
-!     =========================================================================
-
-    END DO
-!   END OF RUN THROUGH ALL FACES
-
-!   ===========================================================================
-
-  ELSE
-
-!   ===========================================================================
-
-!   ERROR CONDITION = invalid cell status code
-!   ===============
-    CALL erhand('CFHTAB','invalid cell status code.',4)
-
-!   ===========================================================================
-
-  END IF
-! END OF CELL STATUS CODE
-
-! =============================================================================
+  END DO
 
 END DO
-! END OF LOOP OVER CELLS
 
-! =============================================================================
-
-! DEAL WITH REMAINING CELL FACE FLUXES
-! ------------------------------------
-
-! INITIALISE PREVIOUS CELL INDEX
-iocell = 0
-
-! LOOP OVER FACE NEIGHBOUR HALO CELLS
+! HALO CELLS: ONLY THE FACES SHARED WITH INTERIOR CELLS
 DO jrncel = 1, nrncel
 
-! =============================================================================
-
-! CELL INDEXING
   jcell = nrnloc(jrncel)
-
-! CHECK PREVIOUS CELL
-  IF(jcell /= iocell)THEN
-
-!   CELL FACE STATUS CODES
-    iscode = nscode(jcell)
-    ifcode(nfwest) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfeast) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfsuth) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfnrth) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nflowr) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfuppr) = MOD(iscode,nsbase)
-
-!   PREVIOUS CELL INDEX
-    iocell = jcell
-
-  END IF
-
-! FACE INDEXING
   jface = nrnfac(jrncel)
+  jfcode = nrncod(jrncel)
 
-! CELL FACE STATUS CODE
-  ifcode(jface) = nrncod(jrncel)
-
-  IF(ifcode(jface) == nclean)THEN
-
-!   ===========================================================================
-
-!   CLEAN FACE
-!   ----------
-
-!   NEXT-DOOR CELL INDEX
-    jnext = nxdoor(jface,jcell)
-
-!   CHECK FOR PRE-EXISTING CELL FACE VALUES
-    ieface = nlfloc(jface,jcell)
-
-    IF(ieface == 0)THEN
-
-!     POP A FREE SLOT OFF THE FREE SLOT STACK
-      IF(istack > 1)THEN
-        jeface = nlstak(istack)
-        istack = istack - 1
-      ELSE
-        jeface = nlstak(1) + 1
-        nlstak(1) = jeface
-      END IF
-
-!     CELL FACE HASH TABLE HIGH WATER MARK
-      iefhwm = MAX(iefhwm,jeface)
-      IF(iefhwm > nsizmx)  &
-          CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-!     STORE INDEX IN NEXT-DOOR CELL
-      kface = mapopp(jface)
-      nlfloc(kface,jnext) = jeface
-
-    ELSE
-
-!     PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-      IF(ieface < nlstak(1))THEN
-        istack = istack + 1
-        nlstak(istack) = ieface
-      ELSE
-        nlstak(1) = nlstak(1) - 1
-      END IF
-
-!     FREE THE SLOT
-      nlfloc(jface,jcell) = 0
-
-    END IF
-!   END OF CHECK FOR PRE-EXISTING CELL FACE VALUES
-
-!   ===========================================================================
-
-  ELSE IF(ifcode(jface) == n2htoh)THEN
-
-!   ===========================================================================
-
-!   2h TO h TRANSITION
-!   ------------------
-
-!   NEIGHBOUR ARRAY CONTAINS CELL INDEX
-!   FOR LOWEST-INDEXED NEIGHBOUR CELL
-    jnexts(1) = nxdoor(jface,jcell)
-
-!   GET THE OTHER THREE USING THEIR OWN CONNECTIVITY
-    kface = mcface(1,1,jface)
-    jnexts(2) = nxdoor(kface,jnexts(1))
-    kface = mcface(2,1,jface)
-    jnexts(3) = nxdoor(kface,jnexts(1))
-    kface = mcface(2,2,jface)
-    jnexts(4) = nxdoor(kface,jnexts(2))
-
-!   RUN THROUGH ALL SUBFACES
-    DO jfsub = 1,nfsub
-
-!     CHECK FOR PRE-EXISTING CELL FACE VALUES
-!     IN THIS SITUATION ONLY (2h TO h WITH PRE-EXISTING VALUES)
-!     STACK INDICES ARE STORED IN *NEXT-DOOR* CELLS
-      jnext = jnexts(jfsub)
-      kface = mapopp(jface)
-      ieface = nlfloc(kface,jnext)
-
-      IF(ieface == 0)THEN
-
-!       POP A FREE SLOT OFF THE FREE SLOT STACK
-        IF(istack > 1)THEN
-          jeface = nlstak(istack)
-          istack = istack - 1
-        ELSE
-          jeface = nlstak(1) + 1
-          nlstak(1) = jeface
-        END IF
-
-!       STORE INDEX IN NEXT-DOOR CELL
-        kface = mapopp(jface)
-        nlfloc(kface,jnexts(jfsub)) = jeface
-
-!       CELL FACE HASH TABLE HIGH WATER MARK
-        iefhwm = MAX(iefhwm,jeface)
-        IF(iefhwm > nsizmx)  &
-            CALL erhand('CFHTAB','cell face hash table size exceeded.',4)
-
-      ELSE
-
-        jeface = ieface
-
-!       PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-        IF(jeface < nlstak(1))THEN
-          istack = istack + 1
-          nlstak(istack) = jeface
-        ELSE
-          nlstak(1) = nlstak(1) - 1
-        END IF
-
-!       FREE THE SLOT IN *NEXT-DOOR* CELL
-        kface = mapopp(jface)
-        nlfloc(kface,jnext) = 0
-
-      END IF
-!     END OF CHECK FOR EXISTING CELL FACE VALUES
-
-    END DO
-!   END OF RUN THROUGH ALL SUBFACES
-
-!   FREE THE SLOT IN *LOCAL* CELL
-    nlfloc(jface,jcell) = 0
-
-!   ===========================================================================
-
-  ELSE IF(ifcode(jface) >= nhto2h)THEN
-
-!   ===========================================================================
-
-!   h TO 2h TRANSITION
-!   ------------------
-
-!   NEIGHBOUR ARRAY CONTAINS CELL INDEX FOR THE 2h NEIGHBOUR CELL
-    jnext = nxdoor(jface,jcell)
-
-!   CHECK FOR PRE-EXISTING CELL FACE VALUES
-    ieface = nlfloc(jface,jcell)
-
-    IF(ieface == 0)THEN
-
-!     POP A SLOT OFF THE FREE SLOT STACK
-      IF(istack > 1)THEN
-        jeface = nlstak(istack)
-        istack = istack - 1
-      ELSE
-        jeface = nlstak(1) + 1
-        nlstak(1) = jeface
-      END IF
-
-!     IN THIS SITUATION ONLY (h To 2h WITH NO PRE-EXISTING VALUES)
-!     STORE STACK INDEX IN NEXT-DOOR CELL
-!     FOR SIGNALLING ONLY
-!     STORE STACK INDEX IN *LOCAL* CELL
-      kface = mapopp(jface)
-      nlfloc(kface,jnext) = jeface
-      nlfloc(jface,jcell) = jeface
-
-!     CELL FACE HASH TABLE HIGH WATER MARK
-      iefhwm = MAX(iefhwm,jeface)
-      IF(iefhwm > nsizmx)  &
-          CALL erhand('CFHTAB','cell face hash table max size exceeded.',4)
-
-    ELSE
-
-!     IEFACE CORRESPONDS TO LOCAL SUBFACE OF 2h NEIGHBOUR CELL
-
-!     PUSH A FREE SLOT ONTO THE FREE SLOT STACK
-      IF(ieface < nlstak(1))THEN
-        istack = istack + 1
-        nlstak(istack) = ieface
-      ELSE
-        nlstak(1) = nlstak(1) - 1
-      END IF
-
-!     FREE THE SLOT
-      nlfloc(jface,jcell) = 0
-
-    END IF
-!   END OF CHECK FOR PRE-EXISTING CELL FACE VALUES
-
-!   ===========================================================================
-
-  ELSE IF(ifcode(jface) >= nbcond)THEN
-
-!   ===========================================================================
-
-!   BOUNDARY FACE
-!   -------------
-
-!   NO ACTION REQUIRED
-    CONTINUE
-
-!   ===========================================================================
-
-  ELSE
-
-!   ===========================================================================
-
-!   ERROR CONDITION - invalid cell face code
-    CALL erhand('CFHTAB','invalid cell face code.',4)
-
-!   ===========================================================================
-
-  END IF
-! CELL FACE STATUS CODE
-
-! =============================================================================
+  CALL addfac
 
 END DO
-! END OF LOOP OVER FACE NEIGHBOUR HALO CELLS
+
+! =============================================================================
+
+! DIRECTION OF EVERY CELL FACE
+! AND CHECK THAT IT HAS EXACTLY ONE CELL ON EACH SIDE
+ALLOCATE(nfdirn(iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('cfhtab','allocation failure for nfdirn.',4)
+ALLOCATE(nfside(2,iefhwm), STAT=istat)
+IF(istat /= 0)CALL erhand('cfhtab','allocation failure for nfside.',4)
+
+nfside = 0
+DO jcell = 1, ncelhw
+  DO jface = 1, nface
+    iside = 1
+    IF(msign(jface) > 0)iside = 2
+    DO jfsub = 1, nfsub
+      jeface = neface(jfsub,jface,jcell)
+      IF(jeface == 0)CYCLE
+      nfdirn(jeface) = mdirn(jface)
+      nfside(iside,jeface) = nfside(iside,jeface) + 1
+    END DO
+  END DO
+END DO
+IF(ANY(nfside /= 1))  &
+    CALL erhand('CFHTAB','cell face without one cell on each side.',4)
+
+DEALLOCATE(nfside)
 
 ! =============================================================================
 
 
 RETURN
+
+
+CONTAINS
+
+
+SUBROUTINE addfac
+
+! -----------------------------------------------------------------------------
+! ADDS ONE FACE OF ONE CELL TO THE TABLE
+! USES JCELL, JFACE AND JFCODE
+! -----------------------------------------------------------------------------
+
+INTEGER :: jnext,kface,ksub
+
+
+! NEXT-DOOR CELL, AND THE SAME FACE AS SEEN FROM IT
+jnext = nxdoor(jface,jcell)
+kface = mapopp(jface)
+
+! SUBFACE OF THE NEXT-DOOR CELL: ONLY ONE FOR CELLS OF EQUAL SIZE
+ksub = 1
+
+IF(jfcode >= nhto2h .AND. jfcode /= n2htoh)THEN
+
+! LARGER NEIGHBOUR: THIS CELL COVERS ONE OF ITS SUBFACES
+  ksub = jfcode - nhto2h + 1
+
+ELSE IF(jfcode == n2htoh .OR. jfcode >= nbcond)THEN
+
+! SMALLER NEIGHBOURS ADD THE SUBFACES THEMSELVES, AS ABOVE
+! BOUNDARY FACES ARE NOT IN THE TABLE
+  RETURN
+
+ELSE IF(jfcode /= nclean)THEN
+
+  CALL erhand('CFHTAB','invalid cell face code.',4)
+
+END IF
+
+IF(neface(1,jface,jcell) == 0)THEN
+  iefhwm = iefhwm + 1
+  neface(1,jface,jcell) = iefhwm
+  neface(ksub,kface,jnext) = iefhwm
+END IF
+
+END SUBROUTINE addfac
+
+
 END SUBROUTINE cfhtab

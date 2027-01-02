@@ -1,4 +1,4 @@
-SUBROUTINE temper(deval,ueval,eeval,yeval,teval)
+SUBROUTINE temper(jcell,deval,ueval,eeval,yeval,teval)
 
 ! Code converted using TO_F90 by Alan Miller
 ! Date: 2024-03-15  Time: 16:03:21
@@ -16,6 +16,7 @@ SUBROUTINE temper(deval,ueval,eeval,yeval,teval)
 ! -------------
 ! 11-MAR-2017:  CREATED
 ! 22-AUG-2024:  RSC REFORMULATED FOR EXTRA PERFORMANCE
+! 01-JAN-2027:  JL CELL INDEX PASSED AS AN ARGUMENT
 
 ! DESCRIPTION
 ! -----------
@@ -41,6 +42,7 @@ INTEGER, PARAMETER :: ntitrs = 100
 
 ! ARGUMENTS
 ! =========
+INTEGER, INTENT(IN) :: jcell
 DOUBLE PRECISION, INTENT(IN)     :: deval
 DOUBLE PRECISION, INTENT(IN OUT) :: ueval(ncmpmx)
 DOUBLE PRECISION, INTENT(IN OUT) :: eeval
@@ -103,7 +105,7 @@ END DO
 ! =============================================================================
 
 ! INITIAL GUESS FOR TEMPERATURE
-tempor = trun(icell)
+tempor = trun(jcell)
 
 ! =============================================================================
 
@@ -134,7 +136,7 @@ END DO
 IF(ititrs == ntitrs)THEN
 
 ! ERROR CONDITION - T iteration failed to converge
-  WRITE(6,'(3I7)')itime,irkstp,icell
+  WRITE(6,'(3I7)')itime,irkstp,jcell
   WRITE(6,'(5(1PE12.4))')deval,ueval(1),ueval(2),ueval(3),eeval
   WRITE(6,'(16(1PE12.4))')(yeval(jspec),jspec=1,nspec)
   WRITE(6,'(I5,1PE12.4)')ititrs,tempor

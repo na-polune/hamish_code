@@ -35,7 +35,12 @@ FFLAGS = -O3 -fimplicit-none -frecursive -Wall
 
 # OpenMP: runs on OMP_NUM_THREADS cores for each process, or one if not set
 # Leave empty to build without OpenMP
-OMPFLAG = -fopenmp
+# The solver itself does not use a GPU yet
+OMPFLAG = -fopenmp -foffload=disable
+
+# Trial on an NVIDIA GPU, for "make gputrial" only
+# Needs GCC 12 or later and the package gcc-offload-nvptx
+GPUFLAG = -fopenmp -foffload=nvptx-none -foffload-options=-lm
 
 # Source files
 SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 cell_work.F90 \
@@ -113,6 +118,19 @@ com_hamish.o: case_sizes.o
 cell_work.o: com_hamish.o
 $(filter-out data_types.o case_sizes.o com_hamish.o cell_work.o,$(OBJS)): cell_work.o
 
+# Trial of reaction rates and molecular transport on a GPU
+# These files are compiled again for the GPU; the rest is the same as hamish
+GPUSRC = com_hamish chrate chothr tranco gpusnd gpurat gputrn gputrial
+GPUOBJS = $(GPUSRC:=.gpu.o)
+
+%.gpu.o: %.F90
+	$(FC) $(FFLAGS) $(GPUFLAG) -O3 -c $< -o $@
+
+$(GPUOBJS): cell_work.o
+
+gputrial: $(GPUOBJS) $(filter-out hamish.o $(GPUSRC:=.o),$(OBJS))
+	$(FC) $(GPUFLAG) $^ -o gputrial $(LIBS)
+
 # Add -pg for profiling
 #hamish: $(OBJS)
 #	$(FC) $(OBJS) -o hamish $(LIBS)
@@ -120,4 +138,4 @@ $(filter-out data_types.o case_sizes.o com_hamish.o cell_work.o,$(OBJS)): cell_w
 
 # Command to clean up after
 clean:
-	$(RM) *.o hamish core
+	$(RM) *.o hamish gputrial core

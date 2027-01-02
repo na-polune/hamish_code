@@ -687,4 +687,18 @@ INTEGER :: jminor,jwarnn,jsever
 
 ! ERHNDL-----------------------------------------------------------------------
 
+! GPUDAT-----------------------------------------------------------------------
+! DATA THAT CHRATE AND TRANCO NEED ON A GPU
+! SUBROUTINE GPUSND COPIES THE VALUES: KEEP THE TWO LISTS THE SAME
+!$OMP DECLARE TARGET(nspec,nstep,clnten,ovwmol,effy3b,rparam,rclind,  &
+!$OMP   rctroe,rcsrif,rcothr,rcplog,amolgb,ncpoly,ncpom1,  &
+!$OMP   ncenth,ncenpy,diffmu,diffmw,crspec,cpspec,nsspec,  &
+!$OMP   nrspec,npspec,nrcpec,npcpec,nsslen,nrslen,npslen,  &
+!$OMP   nrclen,npclen,mblist,mglist,mllist,mtlist,mslist,  &
+!$OMP   molist,mplist,ncplog)
+!$OMP DECLARE TARGET(flmavt,flmtdr,pdifgb,tdifgb,viscco,condco,diffco,  &
+!$OMP   tdrcco,wilko1,wilko2,ncodif,ncotdr,ncovis,ncocon,  &
+!$OMP   ncodm1,ncotm1,ncovm1,ncocm1,alamda,olewis)
+! GPUDAT-----------------------------------------------------------------------
+
 END MODULE com_hamish

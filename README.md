@@ -50,6 +50,27 @@ work with the number of processes that wrote them; `src/hamorf` converts them.
 For 2D and 3D results, run `./Toview` in `run` to convert the output for
 ParaView.
 
+## 🧪 GPU trial
+
+The solver itself runs on CPUs. A separate program tests its reaction rates and
+molecular transport on an NVIDIA GPU, using the state of the cells in your case.
+It compares the results and the times with the CPU.
+
+```bash
+sudo apt install gcc-offload-nvptx   # needs GCC 12 or later
+cd src && make gputrial
+```
+
+Then, in a new directory that holds the input files of the case, including
+`sten.dat`:
+
+```bash
+OMP_NUM_THREADS=6 mpirun --bind-to none -n 1 /path/to/src/gputrial 200000
+```
+
+The number is how many points to calculate. The output says whether a GPU was
+found; without one, the GPU version runs on the CPU.
+
 ## 📚 Reference
 
 R.S. Cant, U. Ahmed, J. Fang, N. Chakraborty, G. Nivarti, C. Moulinec,

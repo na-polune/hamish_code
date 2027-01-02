@@ -7,12 +7,16 @@
 #   tests/run_tests.sh            run every check
 #   tests/run_tests.sh --update   replace the references with the new results
 #
-# The script takes about 100 seconds and gives up after 150 seconds.
+# The script takes about 2 minutes and gives up after 4 minutes.
+#
+# The GPU trial is compiled if GCC can produce code for NVIDIA GPUs, and skipped
+# if not. Set HAMISH_TESTS_GPU=required to fail instead of skipping. Without a
+# GPU, the GPU version runs on the CPU: this checks the code, not the GPU.
 #
 set -euo pipefail
 
 if [ -z "${HAMISH_TESTS_TIMED:-}" ]; then
-  limit=${HAMISH_TESTS_LIMIT:-150}
+  limit=${HAMISH_TESTS_LIMIT:-240}
   HAMISH_TESTS_TIMED=yes timeout -k 10 "$limit" "$0" "$@" &
   timer=$!
   trap 'kill $timer 2> /dev/null; exit 130' INT TERM
@@ -36,7 +40,7 @@ update=
 case "${1:-}" in
   '') ;;
   --update) update=yes ;;
-  *) sed -n '3,11s/^# \{0,1\}//p' "$root/tests/run_tests.sh"; exit 2 ;;
+  *) sed -n '3,15s/^# \{0,1\}//p' "$root/tests/run_tests.sh"; exit 2 ;;
 esac
 
 for tool in git make mpifort mpirun python3; do
@@ -89,7 +93,9 @@ extract() {
 }
 
 # compare_reference CASE DIRECTORY
+# Also writes the new numbers to tests/build/results, in the reference format.
 compare_reference() {
+  $check summary "$work/$2" > "$work/results/$1.json" || true
   if [ -n "$update" ]; then
     $check reference "$work/$2" "$1" --update
     echo "NEW   $1: reference replaced"
@@ -187,6 +193,73 @@ if [ $completed -eq 2 ]; then
     verify "$name: one and two threads agree" \
       same "$work/${name}_np1" "$work/$directory"
   fi
+fi
+
+# ---------------------------------------------------------------------------
+# Small three-dimensional methane-air flame in a periodic box: 25-step chemistry
+# and mixture-averaged transport, on one process, on two, and on one with two
+# threads. It needs its own initial condition, so the solver is built again.
+
+name=flame_3d
+cp "$copy/src/flamin_options/flamin_25step_3D.F90" "$copy/src/flamin.F90"
+(cd "$copy/src" && rm -f hamish flamin.o && make) > "$work/build_$name.log" 2>&1 ||
+  stop "$name: solver was not created" "$work/build_$name.log"
+completed=0
+for run in "np1 1 1" "np2 2 1" "threads2 1 2"; do
+  read -r label processes threads <<< "$run"
+  directory=${name}_$label
+  mkdir "$work/$directory"
+  cp "$root/tests/cases/$name/cont.dat" "$work/$directory/"
+  cp $cases/25step_mavt/chem_25step.dat "$work/$directory/chem.dat"
+  cp $cases/25step_mavt/diff_25step.dat "$work/$directory/diff.dat"
+  if run_case $directory $processes $threads; then
+    completed=$((completed + 1))
+  fi
+done
+if [ $completed -eq 3 ]; then
+  compare_reference $name ${name}_np1
+  extract $name ${name}_np1
+  verify "$name: mass and energy are conserved" conserved "$work/${name}_np1"
+  verify "$name: one and two processes agree" \
+    same "$work/${name}_np1" "$work/${name}_np2"
+  verify "$name: one and two threads agree" \
+    same "$work/${name}_np1" "$work/${name}_threads2"
+fi
+
+# ---------------------------------------------------------------------------
+# GPU trial: reaction rates and molecular transport at the points of the
+# one-dimensional flame.
+
+name=gpu_trial
+if [ -x "$(mpifort -print-prog-name=accel/nvptx-none/mkoffload)" ]; then
+  log=$work/build_$name.log
+  (cd "$copy/src" && make gputrial) > "$log" 2>&1 ||
+    stop "$name: program was not created" "$log"
+  # The program must contain both routines in the assembly language of the GPU
+  if grep -aq '\.func chrate_' "$copy/src/gputrial" &&
+      grep -aq '\.func tranco_' "$copy/src/gputrial"; then
+    pass "$name: compiled for a GPU"
+  else
+    fail "$name: the program has no GPU code"
+  fi
+  mkdir "$work/$name"
+  cp "$work/flame_1d/"{cont,chem,diff,radn,sten}.dat "$work/$name/"
+  cp $cases/25step_mavt/dmpi_25step_mavt_soret_dufour_radn.dat \
+     "$work/$name/dmpi0000000.dat"
+  (cd "$work/$name" && ulimit -S -s unlimited &&
+    OMP_NUM_THREADS=2 mpirun --bind-to none -n 1 \
+      "$copy/src/gputrial" 20000) > "$work/results/$name.txt" 2>&1 || true
+  if grep -q 'GPU trial: results agree' "$work/results/$name.txt"; then
+    pass "$name: results agree with the CPU version"
+  else
+    fail "$name: results differ (see tests/build/results/$name.txt)"
+  fi
+  grep -E 'no GPU found|ran on a GPU' "$work/results/$name.txt" |
+    sed 's/^/      /' || true
+elif [ "${HAMISH_TESTS_GPU:-}" = required ]; then
+  fail "$name: GCC cannot produce code for NVIDIA GPUs"
+else
+  echo "SKIP  $name: GCC cannot produce code for NVIDIA GPUs"
 fi
 
 # ---------------------------------------------------------------------------

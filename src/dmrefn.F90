@@ -46,6 +46,12 @@ INTEGER istat
 
 ! =============================================================================
 
+! 2ND ORDER ERROR TERM OF EVERY CELL
+DEALLOCATE(pcsqrc, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for pcsqrc.',4)
+
+! =============================================================================
+
 ! CELL FACE TABLE, VALUES AND FLUXES
 DEALLOCATE(efface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for efface.',4)

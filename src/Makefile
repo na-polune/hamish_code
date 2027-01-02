@@ -33,6 +33,10 @@ FC = mpifort
 #FFLAGS = -O3 -fimplicit-none -fPIC -frecursive -Wall
 FFLAGS = -O3 -fimplicit-none -frecursive -Wall
 
+# OpenMP: runs on OMP_NUM_THREADS cores for each process, or one if not set
+# Leave empty to build without OpenMP
+OMPFLAG = -fopenmp
+
 # Source files
 SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 cell_work.F90 \
 	hamish.F90 steppr.F90 rhscel.F90 \
@@ -43,7 +47,7 @@ SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 cell_work.F90 \
 	rieman.F90 \
 	crepol.F90 crepor.F90 creref.F90 crelib.F90 crestr.F90 \
 	creres.F90 crestn.F90 \
-	crspol.F90 crelim.F90 cresum.F90 cresin.F90 crestt.F90 \
+	crspol.F90 crelim.F90 cresum.F90 cresad.F90 cresin.F90 crestt.F90 \
 	crcond.F90 crcocf.F90 cresto.F90 crescf.F90 \
 	cevlgp.F90 cevall.F90 cevalr.F90 \
        	cdvalx.F90 cdvaly.F90 cdvalz.F90 \
@@ -95,13 +99,13 @@ OBJS=$(SRC:.F90=.o)
 .F90.o: $(FC) $(INC) -c $<
 
 %.o: %.F90
-	$(FC) $(FFLAGS) -O3 -c $<
+	$(FC) $(FFLAGS) $(OMPFLAG) -O3 -c $<
 
 # Full make of hamish
 all: hamish
 
 hamish: $(OBJS)
-	$(FC) $(OBJS) -o hamish $(LIBS)
+	$(FC) $(OMPFLAG) $(OBJS) -o hamish $(LIBS)
 
 # Shared modules: a change to one of these recompiles everything that uses it
 case_sizes.o: data_types.o

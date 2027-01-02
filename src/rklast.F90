@@ -15,6 +15,7 @@ SUBROUTINE rklast
 ! CHANGE RECORD
 ! -------------
 ! 01-APR-2008:  CREATED
+! 02-JAN-2027:  JL OPENMP
 
 ! DESCRIPTION
 ! -----------
@@ -54,6 +55,8 @@ INTEGER :: jcell,jspec,ilevl
 
 ! LOOP OVER ALL CELLS
 ! -------------------
+!$OMP PARALLEL DO DEFAULT(SHARED) SCHEDULE(STATIC)  &
+!$OMP PRIVATE(rklhsc,rkerrc,fornow,ocsize,jspec,ilevl)
 DO jcell = 1, ncell
 
 ! =============================================================================
@@ -132,6 +135,7 @@ DO jcell = 1, ncell
 ! =============================================================================
 
 END DO
+!$OMP END PARALLEL DO
 ! END OF LOOP OVER CELLS
 
 ! =============================================================================

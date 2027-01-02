@@ -22,6 +22,7 @@ SUBROUTINE rhscel
 ! 01-JAN-2027:  JL SKIP FACES NORMAL TO INACTIVE DIRECTIONS
 ! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
 ! 02-JAN-2027:  JL CELL FACE FLUXES IN A SEPARATE LOOP
+! 02-JAN-2027:  JL OPENMP
 
 ! DESCRIPTION
 ! -----------
@@ -46,7 +47,6 @@ use cell_work
 TYPE(cell_work_type) :: wk
 INTEGER :: ifcode(nfacmx)
 INTEGER :: jcell,jspec,jrncel,jface,jeface,iscode
-INTEGER :: iocell
 
 
 ! BEGIN
@@ -57,10 +57,20 @@ INTEGER :: iocell
 ! REINITIALISE TEMPERATURE IN ALL CELLS
 CALL temprs
 
+! RSC ADAPTIVE INTERVALS
+IF(fladnt)CALL cresin
+
+! =============================================================================
+
+! THE CELLS AND FACES IN EACH OF THE LOOPS BELOW ARE INDEPENDENT
+! EACH THREAD HAS ITS OWN WORKING MEMORY, WHICH STARTS AT ZERO
+!$OMP PARALLEL DEFAULT(SHARED)  &
+!$OMP PRIVATE(ifcode,jcell,jspec,jrncel,jface,jeface,iscode)  &
+!$OMP FIRSTPRIVATE(wk)
+
 ! RUN THROUGH ALL CELLS
-
-
 ! INCLUDING HALO CELLS
+!$OMP DO SCHEDULE(STATIC)
 DO jcell = 1, ncell+nrcell
 
 ! SAVE THE CONSERVED QUANTITIES
@@ -84,15 +94,14 @@ DO jcell = 1, ncell+nrcell
   END DO
 
 END DO
+!$OMP END DO
 ! END OF RUN THROUGH ALL CELLS
-
-! RSC ADAPTIVE INTERVALS
-IF(fladnt)CALL cresin
 
 ! =============================================================================
 
 ! LOOP OVER ALL CELLS
 ! -------------------
+!$OMP DO SCHEDULE(GUIDED)
 DO jcell = 1, ncell
 
 ! =============================================================================
@@ -150,6 +159,7 @@ DO jcell = 1, ncell
 ! =============================================================================
 
 END DO
+!$OMP END DO
 ! END OF LOOP OVER CELLS
 
 ! =============================================================================
@@ -157,57 +167,53 @@ END DO
 ! STORE THE CELL FACE VALUES OF THE FACE NEIGHBOUR HALO CELLS
 ! -----------------------------------------------------------
 
-! INITIALISE PREVIOUS CELL INDEX
-iocell = 0
-
 ! LOOP OVER FACE NEIGHBOUR HALO CELLS
 ! -----------------------------------
+!$OMP DO SCHEDULE(GUIDED)
 DO jrncel = 1, nrncel
 
 ! =============================================================================
 
 ! CELL INDEXING
   jcell = nrnloc(jrncel)
+
+! THE LIST IS SORTED: TAKE EACH CELL ONLY ONCE
+  IF(jrncel > 1)THEN
+    IF(nrnloc(jrncel-1) == jcell)CYCLE
+  END IF
   wk%icell = jcell
 
-! CHECK PREVIOUS CELL
-  IF(wk%icell /= iocell)THEN
+! CELL FACE STATUS CODES
+  iscode = nscode(wk%icell)
+  ifcode(nfwest) = MOD(iscode,nsbase)
+  iscode = iscode/nsbase
+  ifcode(nfeast) = MOD(iscode,nsbase)
+  iscode = iscode/nsbase
+  ifcode(nfsuth) = MOD(iscode,nsbase)
+  iscode = iscode/nsbase
+  ifcode(nfnrth) = MOD(iscode,nsbase)
+  iscode = iscode/nsbase
+  ifcode(nflowr) = MOD(iscode,nsbase)
+  iscode = iscode/nsbase
+  ifcode(nfuppr) = MOD(iscode,nsbase)
 
-!   CELL FACE STATUS CODES
-    iscode = nscode(wk%icell)
-    ifcode(nfwest) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfeast) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfsuth) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfnrth) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nflowr) = MOD(iscode,nsbase)
-    iscode = iscode/nsbase
-    ifcode(nfuppr) = MOD(iscode,nsbase)
+! RECONSTRUCTION
+! --------------
+  IF(nrepol(wk%icell) > 0)CALL crestr(wk)
+  IF(nrepol(wk%icell) <= 0)CALL crepol(wk)
+! RSC ADAPTIVE INTERVALS
+  IF(fladnt)CALL cresum(wk)
+! RSC RENO+ IMPLEMENTATION
+  IF(flteno)CALL crspol(wk)
+  CALL cevlgp(wk,ifcode)
 
-!   RECONSTRUCTION
-!   --------------
-    IF(nrepol(wk%icell) > 0)CALL crestr(wk)
-    IF(nrepol(wk%icell) <= 0)CALL crepol(wk)
-!   RSC ADAPTIVE INTERVALS
-    IF(fladnt)CALL cresum(wk)
-!   RSC RENO+ IMPLEMENTATION
-    IF(flteno)CALL crspol(wk)
-    CALL cevlgp(wk,ifcode)
-
-!   STORE THE CELL FACE VALUES
-    CALL cfstor(wk)
-
-!   PREVIOUS CELL INDEX
-    iocell = wk%icell
-
-  END IF
+! STORE THE CELL FACE VALUES
+  CALL cfstor(wk)
 
 ! =============================================================================
 
 END DO
+!$OMP END DO
 ! END OF LOOP OVER FACE NEIGHBOUR HALO CELLS
 
 ! =============================================================================
@@ -215,16 +221,27 @@ END DO
 ! CELL FACE FLUXES
 ! ----------------
 ! EVERY FACE IS INDEPENDENT OF ALL THE OTHERS
+!$OMP DO SCHEDULE(STATIC)
 DO jeface = 1, iefhwm
   CALL cfluxf(jeface)
 END DO
+!$OMP END DO
 
 ! ADD THE FLUXES TO THE CELLS
 ! ---------------------------
 ! EVERY CELL IS INDEPENDENT OF ALL THE OTHERS
+!$OMP DO SCHEDULE(STATIC)
 DO jcell = 1, ncell
   CALL cfsumm(jcell)
 END DO
+!$OMP END DO
+
+!$OMP END PARALLEL
+
+! =============================================================================
+
+! RSC ADAPTIVE INTERVALS
+IF(fladnt)CALL cresad
 
 ! =============================================================================
 

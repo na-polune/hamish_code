@@ -13,13 +13,15 @@ SUBROUTINE cresum(wk)
 ! -------------
 ! 31-MAR-2025:  CREATED
 ! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
+! 02-JAN-2027:  JL STORE THE ERROR TERM OF EACH CELL
 
 ! DESCRIPTION
 ! -----------
 ! DNS CODE HAMISH
 ! POLYNOMIAL RECONSTRUCTION IN EACH CELL
 ! ADAPTIVE INTERVALS
-! SUMS THE 2ND ORDER ERROR TERM
+! FINDS THE 2ND ORDER ERROR TERM OF ONE CELL
+! THE CELLS ARE ADDED TOGETHER IN CRESAD
 
 ! *****************************************************************************
 
@@ -78,23 +80,23 @@ IF(irkstp == nrkstp)THEN
 ! POLYNOMIAL ERROR TERMS
 ! ----------------------
 ! VOLUME AVERAGE ERROR SQUARED
-  pcsqrd = pcsqrd +(pcoefd(2)*pcoefd(2)  &
+  pcsqrc(1,icell) = (pcoefd(2)*pcoefd(2)  &
                   + pcoefd(6)*pcoefd(6)  &
                   + pcoefd(13)*pcoefd(13))*celvol
-  pcsqru(1) = pcsqru(1) +(pcoefu(2,1)*pcoefu(2,1)  &
+  pcsqrc(2,icell) = (pcoefu(2,1)*pcoefu(2,1)  &
                         + pcoefu(6,1)*pcoefu(6,1)  &
                         + pcoefu(13,1)*pcoefu(13,1))*celvol
-  pcsqru(2) = pcsqru(2) +(pcoefu(2,2)*pcoefu(2,2)  &
+  pcsqrc(3,icell) = (pcoefu(2,2)*pcoefu(2,2)  &
                         + pcoefu(6,2)*pcoefu(6,2)  &
                         + pcoefu(13,2)*pcoefu(13,2))*celvol
-  pcsqru(3) = pcsqru(3) +(pcoefu(2,3)*pcoefu(2,3)  &
+  pcsqrc(4,icell) = (pcoefu(2,3)*pcoefu(2,3)  &
                         + pcoefu(6,3)*pcoefu(6,3)  &
                         + pcoefu(13,3)*pcoefu(13,3))*celvol
-  pcsqre = pcsqre +(pcoefe(2)*pcoefe(2)  &
+  pcsqrc(5,icell) = (pcoefe(2)*pcoefe(2)  &
                   + pcoefe(6)*pcoefe(6)  &
                   + pcoefe(13)*pcoefe(13))*celvol
   DO jspec = 1, nspec
-    pcsqry(jspec) = pcsqry(jspec) +(pcoefy(2,jspec)*pcoefy(2,jspec)  &
+    pcsqrc(5+jspec,icell) = (pcoefy(2,jspec)*pcoefy(2,jspec)  &
                                   + pcoefy(6,jspec)*pcoefy(6,jspec)  &
                                   + pcoefy(13,jspec)*pcoefy(13,jspec))*celvol
   END DO

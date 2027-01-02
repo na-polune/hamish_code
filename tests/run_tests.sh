@@ -7,7 +7,7 @@
 #   tests/run_tests.sh            run every check
 #   tests/run_tests.sh --update   replace the references with the new results
 #
-# The script takes about 80 seconds and gives up after 150 seconds.
+# The script takes about 100 seconds and gives up after 150 seconds.
 #
 set -euo pipefail
 
@@ -54,12 +54,13 @@ stop() {
   exit 1
 }
 
-# run_case DIRECTORY PROCESSES
+# run_case DIRECTORY PROCESSES [THREADS]
 # Expects cont.dat, chem.dat and any restart file in DIRECTORY.
 run_case() {
   cp "$copy/run/sten.dat" "$work/$1/"
   if (cd "$work/$1" && ulimit -S -s unlimited &&
-      mpirun -n "$2" "$copy/src/hamish" > hamish.log 2>&1) &&
+      OMP_NUM_THREADS=${3:-1} mpirun --bind-to none -n "$2" \
+        "$copy/src/hamish" > hamish.log 2>&1) &&
       grep -q 'normal termination of program' "$work/$1/rept.res"; then
     pass "$1: run completed"
   else
@@ -147,14 +148,19 @@ mkdir "$work/$name"
 cp $cases/1step/cont_1step_propag_adapt.dat "$work/$name/cont.dat"
 cp $cases/1step/chem_1step.dat "$work/$name/chem.dat"
 cp $cases/1step/dmpi0000000_1step_propag_adapt.dat "$work/$name/dmpi0000000.dat"
+cp -r "$work/$name" "$work/${name}_threads2"
 if run_case $name 1; then
   compare_reference $name $name
   extract $name $name
+  if run_case ${name}_threads2 1 2; then
+    verify "$name: one and two threads agree" \
+      same "$work/$name" "$work/${name}_threads2"
+  fi
 fi
 
 # ---------------------------------------------------------------------------
-# Three-dimensional Taylor-Green vortex in a periodic box, on one process and
-# on two.
+# Three-dimensional Taylor-Green vortex in a periodic box, on one process, on
+# two, and on one with two threads.
 
 name=taylor_green_3d
 completed=0
@@ -173,6 +179,14 @@ if [ $completed -eq 2 ]; then
   verify "$name: mass and energy are conserved" conserved "$work/${name}_np1"
   verify "$name: one and two processes agree" \
     same "$work/${name}_np1" "$work/${name}_np2"
+  directory=${name}_threads2
+  mkdir "$work/$directory"
+  cp "$root/tests/cases/$name/cont.dat" "$work/$directory/"
+  cp $cases/1step/chem_1step.dat "$work/$directory/chem.dat"
+  if run_case $directory 1 2; then
+    verify "$name: one and two threads agree" \
+      same "$work/${name}_np1" "$work/$directory"
+  fi
 fi
 
 # ---------------------------------------------------------------------------

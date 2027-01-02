@@ -16,6 +16,7 @@ SUBROUTINE temprs
 ! -------------
 ! 16-MAR-2008:  CREATED
 ! 22-AUG-2024:  RSC REFORMULATED FOR EXTRA PERFORMANCE
+! 02-JAN-2027:  JL OPENMP
 
 ! DESCRIPTION
 ! -----------
@@ -57,6 +58,9 @@ INTEGER :: jcell,jspec,jcp
 ! =============================================================================
 
 ! RUN THROUGH ALL CELLS
+!$OMP PARALLEL DO DEFAULT(SHARED) SCHEDULE(STATIC)  &
+!$OMP PRIVATE(tcoeff,tderiv,tempor,tfpoly,tdpoly,deltmp,ukuk,  &
+!$OMP itint,ititrs,jspec,jcp)
 DO jcell = 1, ncell+nrcell
 
 ! =============================================================================
@@ -140,6 +144,7 @@ DO jcell = 1, ncell+nrcell
 ! =============================================================================
 
 END DO
+!$OMP END PARALLEL DO
 ! END OF RUN THROUGH ALL CELLS
 
 ! =============================================================================

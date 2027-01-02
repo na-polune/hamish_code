@@ -40,7 +40,8 @@ gnuplot flame25.gnu
    makes a failed build obvious.
 3. In `run`, edit `cont.dat` (control data) and supply `chem.dat`, plus
    `diff.dat` and `radn.dat` if needed.
-4. Run on N processes: `cd run && ./Hamish N > hamish.res`
+4. Run on N processes: `cd run && ./Hamish N > hamish.res`. To use T cores for
+   each process, run `./Hamish N T > hamish.res`.
 
 `GetStarted` overwrites `src/case_sizes.F90` and the input files in `run`, so
 do not run it again in a checkout that holds your own case. Restart files only

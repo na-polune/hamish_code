@@ -156,6 +156,12 @@ IF(istat /= 0)CALL erhand('dminit','allocation failure for efface.',4)
 
 ! =============================================================================
 
+! 2ND ORDER ERROR TERM OF EVERY CELL
+ALLOCATE(pcsqrc(5+nspec,ncelhw), STAT=istat)
+IF(istat /= 0)CALL erhand('dminit','allocation failure for pcsqrc.',4)
+
+! =============================================================================
+
 
 RETURN
 END SUBROUTINE dminit

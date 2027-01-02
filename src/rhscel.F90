@@ -21,6 +21,7 @@ SUBROUTINE rhscel
 ! 02-SEP-2025:  RSC INTRODUCE ADAPTIVE INTERVALS
 ! 01-JAN-2027:  JL SKIP FACES NORMAL TO INACTIVE DIRECTIONS
 ! 01-JAN-2027:  JL WORKING MEMORY PASSED AS AN ARGUMENT
+! 02-JAN-2027:  JL CELL FACE FLUXES IN A SEPARATE LOOP
 
 ! DESCRIPTION
 ! -----------
@@ -44,7 +45,7 @@ use cell_work
 ! ==========
 TYPE(cell_work_type) :: wk
 INTEGER :: ifcode(nfacmx)
-INTEGER :: jcell,jspec,jrncel,jface,iscode
+INTEGER :: jcell,jspec,jrncel,jface,jeface,iscode
 INTEGER :: iocell
 
 
@@ -82,20 +83,11 @@ DO jcell = 1, ncell+nrcell
     yrhs(jspec,jcell) = zero
   END DO
 
-! REINITIALISE THE CELL FACE INDEX ARRAY
-  DO jface = 1, nface
-    neface(jface,jcell) = 0
-  END DO
-
 END DO
 ! END OF RUN THROUGH ALL CELLS
 
 ! RSC ADAPTIVE INTERVALS
 IF(fladnt)CALL cresin
-
-! REINITIALISE THE CELL FACE FREE SLOT STACK
-nfstak(1) = 0
-istack = 1
 
 ! =============================================================================
 
@@ -142,83 +134,18 @@ DO jcell = 1, ncell
 
 ! =============================================================================
 
-! CELL FACE FLUXES
-! ----------------
-  IF(nscode(jcell) == nclean)THEN
+! STORE THE CELL FACE VALUES
+! --------------------------
+  CALL cfstor(wk)
 
-!   ===========================================================================
+! =============================================================================
 
-!   CLEAN CELL
-!   ----------
-!   ONLY THE FACES NORMAL TO ACTIVE DIRECTIONS
-    DO jface = 1, 2*ndims
-      CALL cfluxf(wk,jface)
-    END DO
-
-!   ===========================================================================
-
-  ELSE IF(nscode(jcell) > nclean)THEN
-
-!   ===========================================================================
-
-!   CELL WITH SIZE TRANSITION OR BC
-!   -------------------------------
-
-!   RUN THROUGH ALL FACES
-    DO jface = 1, nface
-
-!     -------------------------------------------------------------------------
-
-!     IN AN INACTIVE DIRECTION A CLEAN CELL IS ITS OWN NEIGHBOUR
-!     SO THE FLUXES CANCEL
-      IF(jface > 2*ndims .AND. ifcode(jface) == nclean)CYCLE
-
-      IF(ifcode(jface) == nclean)THEN
-
-!       EVALUATE CLEAN CELL FACE FLUXES
-        CALL cfluxf(wk,jface)
-
-      ELSE IF(ifcode(jface) == n2htoh)THEN
-
-!       EVALUATE CELL FACE FLUXES FOR 2H TO H SIZE TRANSITION
-        CALL c2h2hf(wk,jface)
-
-      ELSE IF(ifcode(jface) >= nhto2h)THEN
-
-!       EVALUATE CELL FACE FLUXES FOR H TO 2H SIZE TRANSITION
-        CALL ch22hf(wk,jface,ifcode)
-
-      ELSE IF(ifcode(jface) >= nbcond)THEN
-
-!       EVALUATE CELL FACE FLUXES FOR BOUNDARY FACE
+! BOUNDARY FACE FLUXES
+! --------------------
+  DO jface = 1, nface
+    IF(ifcode(jface) >= nbcond .AND. ifcode(jface) < nhto2h)  &
         CALL cflbcf(wk,jface,ifcode)
-
-      ELSE
-
-!       ERROR CONDITION - invalid cell face code
-        CALL erhand('RHSCEL','invalid cell face code.',4)
-
-      END IF
-
-!     -------------------------------------------------------------------------
-
-    END DO
-!   END OF RUN THROUGH ALL FACES
-
-!   ===========================================================================
-
-  ELSE
-
-!   ===========================================================================
-
-!   ERROR CONDITION - invalid cell status code
-!   ---------------
-    CALL erhand('RHSCEL','invalid cell status code.',4)
-
-!   ===========================================================================
-
-  END IF
-! END OF CELL STATUS CODE
+  END DO
 
 ! =============================================================================
 
@@ -227,8 +154,8 @@ END DO
 
 ! =============================================================================
 
-! DEAL WITH REMAINING CELL FACE FLUXES
-! ------------------------------------
+! STORE THE CELL FACE VALUES OF THE FACE NEIGHBOUR HALO CELLS
+! -----------------------------------------------------------
 
 ! INITIALISE PREVIOUS CELL INDEX
 iocell = 0
@@ -270,50 +197,34 @@ DO jrncel = 1, nrncel
     IF(flteno)CALL crspol(wk)
     CALL cevlgp(wk,ifcode)
 
+!   STORE THE CELL FACE VALUES
+    CALL cfstor(wk)
+
 !   PREVIOUS CELL INDEX
     iocell = wk%icell
 
   END IF
 
-! FACE INDEXING
-  jface = nrnfac(jrncel)
-
-! CELL FACE STATUS CODE
-  ifcode(jface) = nrncod(jrncel)
-
-! -----------------------------------------------------------------------------
-
-  IF(ifcode(jface) == nclean)THEN
-
-!   EVALUATE CLEAN CELL FACE FLUXES
-    CALL cfluxf(wk,jface)
-
-  ELSE IF(ifcode(jface) == n2htoh)THEN
-
-!   EVALUATE CELL FACE FLUXES FOR 2H TO H SIZE TRANSITION
-    CALL c2h2hf(wk,jface)
-
-  ELSE IF(ifcode(jface) >= nhto2h)THEN
-
-!   EVALUATE CELL FACE FLUXES FOR H TO 2H SIZE TRANSITION
-    CALL ch22hf(wk,jface,ifcode)
-
-  ELSE IF(ifcode(jface) >= nbcond)THEN
-
-!   EVALUATE CELL FACE FLUXES FOR BOUNDARY FACE
-    CALL cflbcf(wk,jface,ifcode)
-
-  ELSE
-
-!   ERROR CONDITION - invalid cell face code
-    CALL erhand('RHSCEL','invalid cell face code.',4)
-
-  END IF
-
-! -----------------------------------------------------------------------------
+! =============================================================================
 
 END DO
 ! END OF LOOP OVER FACE NEIGHBOUR HALO CELLS
+
+! =============================================================================
+
+! CELL FACE FLUXES
+! ----------------
+! EVERY FACE IS INDEPENDENT OF ALL THE OTHERS
+DO jeface = 1, iefhwm
+  CALL cfluxf(jeface)
+END DO
+
+! ADD THE FLUXES TO THE CELLS
+! ---------------------------
+! EVERY CELL IS INDEPENDENT OF ALL THE OTHERS
+DO jcell = 1, ncell
+  CALL cfsumm(jcell)
+END DO
 
 ! =============================================================================
 

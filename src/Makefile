@@ -48,7 +48,7 @@ SRC =   data_types.F90 case_sizes.F90 com_hamish.F90 cell_work.F90 \
 	cevlgp.F90 cevall.F90 cevalr.F90 \
        	cdvalx.F90 cdvaly.F90 cdvalz.F90 \
         cdvalc.F90 cdprim.F90 cdprmc.F90 c2valc.F90 c2prmc.F90 \
-	cfluxf.F90 c2h2hf.F90 ch22hf.F90 cflbcf.F90 cfhtab.F90 \
+	cfstor.F90 cfluxf.F90 cfsumm.F90 cflbcf.F90 cfhtab.F90 \
 	bcinit.F90 bcsync.F90 bcstep.F90 bcssym.F90 \
 	bcdens.F90 bctemp.F90 bcvelc.F90 bcmasf.F90 bcpres.F90 \
         turbin.F90 partrb.F90 diftrb.F90 difcel.F90 difcbc.F90 \

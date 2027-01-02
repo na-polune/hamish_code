@@ -46,17 +46,20 @@ INTEGER istat
 
 ! =============================================================================
 
-! CELL FACE STACK
-DEALLOCATE(nfstak, STAT=istat)
-IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for nfstak.',4)
+! CELL FACE TABLE, VALUES AND FLUXES
+DEALLOCATE(efface, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for efface.',4)
+DEALLOCATE(dfface, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for dfface.',4)
+DEALLOCATE(ufface, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for ufface.',4)
+DEALLOCATE(yfface, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for yfface.',4)
 
 DEALLOCATE(rgface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for rgface.',4)
 DEALLOCATE(cpface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for cpface.',4)
-
-DEALLOCATE(eeface, STAT=istat)
-IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for eeface.',4)
 
 DEALLOCATE(pmface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for pmface.',4)
@@ -89,6 +92,8 @@ IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for ydface.',4)
 DEALLOCATE(yeface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for yeface.',4)
 
+DEALLOCATE(nfdirn, STAT=istat)
+IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for nfdirn.',4)
 DEALLOCATE(neface, STAT=istat)
 IF(istat /= 0)CALL erhand('dmrefn','deallocation failure for neface.',4)
 

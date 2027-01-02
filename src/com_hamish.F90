@@ -93,16 +93,25 @@ REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: ysav
 REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: usav
 REAL(KIND=dp), DIMENSION(:), ALLOCATABLE :: dsav,esav
 
-! CELL FACE STACK
-INTEGER, DIMENSION(:,:), ALLOCATABLE :: neface
-REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: yeface,ydface,ymface
-REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: ueface,udface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: deface,dmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: teface,tdface,tmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: peface,pdface,pmface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: eeface
-REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: cpface,rgface
-INTEGER, DIMENSION(:), ALLOCATABLE :: nfstak
+! CELL FACE TABLE
+! neface(subface,face,cell) : INDEX OF EVERY CELL FACE, OR ZERO IF NOT USED
+! nfdirn(index)             : DIRECTION NORMAL TO THE CELL FACE
+INTEGER, DIMENSION(:,:,:), ALLOCATABLE :: neface
+INTEGER, DIMENSION(:), ALLOCATABLE :: nfdirn
+
+! VALUES ON THE TWO SIDES OF EVERY CELL FACE
+! SIDE 1 IS THE CELL AT THE LOWER COORDINATE, SIDE 2 THE CELL AT THE HIGHER
+REAL(KIND=dp), DIMENSION(:,:,:,:), ALLOCATABLE :: yeface,ydface,ymface
+REAL(KIND=dp), DIMENSION(:,:,:,:), ALLOCATABLE :: ueface,udface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: deface,dmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: teface,tdface,tmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: peface,pdface,pmface
+REAL(KIND=dp), DIMENSION(:,:,:), ALLOCATABLE :: cpface,rgface
+
+! FLUXES THROUGH EVERY CELL FACE
+REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: yfface
+REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: ufface
+REAL(KIND=dp), DIMENSION(:), ALLOCATABLE :: dfface,efface
 
 ! BOUNDARY CONDITION ARRAYS
 REAL(KIND=dp), DIMENSION(:,:), ALLOCATABLE :: bcoord
@@ -517,7 +526,8 @@ INTEGER :: nrncel
 ! CELFAC-----------------------------------------------------------------------
 
 ! CELL FACE DATA
-INTEGER :: istack,iefhwm
+! NUMBER OF CELL FACES ON THIS PROCESSOR
+INTEGER :: iefhwm
 
 ! CELFAC-----------------------------------------------------------------------
 ! CELL POLYNOMIAL COEFFICIENTS AND GAUSS POINT VALUES ARE IN CELL_WORK.F90
